@@ -156,15 +156,15 @@
     </div>
   </main>
 
-  <!-- MODALE SCELTA AUTOCOMPILA -->
+  <!-- MODALE SCELTA AUTOCOMPILA (CON OPZIONE AFFIANCAMENTO NEO-ENTRATI) -->
   <div id="modal-autocompila-scelta" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
     <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-5">
       <div class="flex items-center gap-2 text-emerald-700 mb-2">
         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
         <h3 class="font-bold text-base text-slate-900">Autocompila Turni</h3>
       </div>
-      <p class="text-sm text-slate-600 mb-3">Seleziona l'ambito di compilazione automatica:</p>
-      <div class="space-y-2 mb-4">
+      <p class="text-sm text-slate-600 mb-3">Seleziona l'ambito di compilazione automatica (bilanciamento proporzionale alla data di ingresso):</p>
+      <div class="space-y-2 mb-3">
         <label class="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer font-medium text-xs">
           <input type="radio" name="ambito-ac" value="mese" checked class="text-emerald-700 focus:ring-emerald-600" />
           <div>
@@ -180,6 +180,16 @@
           </div>
         </label>
       </div>
+
+      <!-- Vincolo morbido opzionale affiancamento -->
+      <label class="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50/70 border border-amber-200 hover:bg-amber-50 cursor-pointer text-xs mb-4">
+        <input id="chk-affiancamento" type="checkbox" class="mt-0.5 rounded text-amber-600 focus:ring-amber-500" />
+        <div>
+          <div class="font-bold text-amber-950">Affiancamento neo-entrati (ultimi 90 gg)</div>
+          <div class="text-amber-800">Evita di schierare insieme più neo-entrati se ci sono operatori esperti disponibili (max 1 Q e 2 V neo-entrati per turno).</div>
+        </div>
+      </label>
+
       <div class="flex justify-end gap-2">
         <button onclick="chiudiModaleAutocompilaScelta()" class="px-4 py-1.5 rounded text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800">Annulla</button>
         <button onclick="eseguiAutoCompilaScelto()" class="px-4 py-1.5 rounded text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition-colors">Avvia</button>
@@ -187,7 +197,7 @@
     </div>
   </div>
 
-  <!-- MODALE CONFERMA SVUOTA MESE (CON SCELTA SOLO TURNI / TUTTO) -->
+  <!-- MODALE CONFERMA SVUOTA MESE -->
   <div id="modal-svuota" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
     <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-5">
       <div class="flex items-center gap-2 text-red-700 mb-2">
@@ -301,14 +311,14 @@
         <h2 class="font-bold text-sm uppercase text-slate-500 mb-3">Aggiungi Operatore Sala Operativa</h2>
         <form onsubmit="aggiungiDipendente(event)" class="flex flex-wrap items-center gap-2">
           <input id="new-nome" type="text" placeholder="Cognome Nome (es. Rossi Mario)" required
-            class="border border-slate-300 rounded px-3 py-2 text-sm flex-1 min-w-[180px]" />
+            class="border border-slate-300 rounded px-3 py-2 text-sm flex-1 min-w-[160px]" />
           <select id="new-qualifica" onchange="toggleNewRespVisibility()" class="border border-slate-300 rounded px-3 py-2 text-sm font-semibold bg-white">
             <option value="Q">Qualificato (Q)</option>
             <option value="V" selected>Vigile (V)</option>
           </select>
           <label id="new-resp-wrapper" class="hidden items-center gap-1.5 text-xs font-semibold text-slate-700 bg-amber-50 border border-amber-300 px-2.5 py-2 rounded cursor-pointer">
             <input id="new-responsabile" type="checkbox" class="rounded text-red-700 focus:ring-red-600" />
-            <span>Responsabile Sala</span>
+            <span>Resp. Sala</span>
           </label>
           <select id="new-salto" class="border border-slate-300 rounded px-3 py-2 text-sm font-semibold bg-white">
             <option value="D1">Salto D1</option>
@@ -320,6 +330,10 @@
             <option value="D7">Salto D7</option>
             <option value="D8">Salto D8</option>
           </select>
+          <div class="flex items-center gap-1 bg-slate-50 border border-slate-300 rounded px-2 py-1" title="Data di ingresso in Sala Operativa">
+            <span class="text-[11px] font-semibold text-slate-500">Ingresso:</span>
+            <input id="new-ingresso" type="date" required class="text-xs font-semibold bg-transparent focus:outline-none" />
+          </div>
           <button type="submit" class="bg-red-800 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded text-sm">
             + Aggiungi
           </button>
@@ -352,10 +366,10 @@
 
     <!-- Legenda rapida badge conteggi -->
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs text-slate-600">
-      <span>* Il <strong>Responsabile di Sala</strong> è escluso dal confronto min/max dei <strong>Turni Totali</strong> (partecipa solo al bilanciamento <strong>TN</strong>). Le licenze (<strong>L</strong>) non sono conteggiate.</span>
+      <span>* I semafori (<strong>Min/Max</strong>) sono calcolati <strong>proporzionalmente</strong> ai giorni di permanenza in Sala Operativa dalla data di ingresso.</span>
       <div class="flex items-center gap-3">
-        <span class="flex items-center gap-1"><span class="px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800 border border-emerald-400">Max</span> Più turni</span>
-        <span class="flex items-center gap-1"><span class="px-2 py-0.5 rounded font-bold bg-red-100 text-red-800 border border-red-400">Min</span> Meno turni</span>
+        <span class="flex items-center gap-1"><span class="px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800 border border-emerald-400">Max</span> Ritmo più alto</span>
+        <span class="flex items-center gap-1"><span class="px-2 py-0.5 rounded font-bold bg-red-100 text-red-800 border border-red-400">Min</span> Ritmo più basso</span>
       </div>
     </div>
 
@@ -367,9 +381,10 @@
             <th class="px-4 py-3 text-center">Qualifica</th>
             <th class="px-4 py-3 text-center">Ruolo</th>
             <th class="px-4 py-3 text-center">Salto</th>
+            <th class="px-4 py-3 text-center">Ingresso Sala</th>
             <th class="px-4 py-3 text-center">Totale Turni</th>
-            <th class="px-4 py-3 text-center">T (Normale)</th>
-            <th class="px-4 py-3 text-center">TN (Notturno)</th>
+            <th class="px-4 py-3 text-center">T</th>
+            <th class="px-4 py-3 text-center">TN</th>
             <th class="px-4 py-3 text-center">UCL</th>
             <th class="px-4 py-3 text-right">Stato</th>
           </tr>
@@ -399,9 +414,13 @@
     let statoTurnario = null;
     let modalitaHighlight = localStorage.getItem("turnario_highlight_mode") || "cross";
 
-    function initHighlightSelector() {
+    function initDefaults() {
       const sel = document.getElementById("select-highlight-mode");
       if (sel) sel.value = modalitaHighlight;
+      const inpIng = document.getElementById("new-ingresso");
+      if (inpIng && !inpIng.value) {
+        inpIng.value = new Date().toISOString().slice(0, 10);
+      }
     }
 
     function cambiaModalitaHighlight(nuovaModalita) {
@@ -532,14 +551,15 @@
 
     async function eseguiAutoCompilaScelto() {
       const ambito = document.querySelector('input[name="ambito-ac"]:checked').value;
+      const affiancamento = document.getElementById("chk-affiancamento").checked;
       const anno = document.getElementById("input-anno").value;
       const mese = document.getElementById("select-mese").value;
 
       chiudiModaleAutocompilaScelta();
 
       const url = ambito === "anno"
-        ? `/api/autocompila/${anno}`
-        : `/api/autocompila/${anno}/${mese}`;
+        ? `/api/autocompila/${anno}?affiancamento=${affiancamento}`
+        : `/api/autocompila/${anno}/${mese}?affiancamento=${affiancamento}`;
 
       try {
         const res = await fetch(url, { method: "POST" });
@@ -730,27 +750,37 @@
       return `<span class="text-slate-300 text-sm">&middot;</span>`;
     }
 
-    function getSoglie(mappaConteggi, escludiResponsabile = false) {
-      const listaFiltrata = escludiResponsabile
-        ? statoTurnario.dipendenti.filter(d => !d.responsabile)
-        : statoTurnario.dipendenti;
-      const vals = listaFiltrata.map(d => mappaConteggi[String(d.id)] || 0);
-      if (vals.length === 0) return { min: 0, max: 0 };
-      return { min: Math.min(...vals), max: Math.max(...vals) };
+    // Calcola soglie min/max pro-rata (tasso giornaliero = conteggio / giorni_permanenza)
+    function getSoglieProRata(mappaConteggi, escludiResponsabile = false) {
+      const listaFiltrata = statoTurnario.dipendenti.filter(d => {
+        if (escludiResponsabile && d.responsabile) return false;
+        const gg = statoTurnario.permanenza_giorni[String(d.id)] || 0;
+        return gg > 0;
+      });
+      const rates = listaFiltrata.map(d => {
+        const idStr = String(d.id);
+        const val = mappaConteggi[idStr] || 0;
+        const gg = statoTurnario.permanenza_giorni[idStr] || 1;
+        return val / gg;
+      });
+      if (rates.length === 0) return { min: 0, max: 0 };
+      return { min: Math.min(...rates), max: Math.max(...rates) };
     }
 
-    function applicaStileBadgeSemaforo(el, valore, min, max, testo, isEscluso = false) {
+    function applicaStileBadgeSemaforoProRata(el, rateVal, min, max, testo, tooltip, isEscluso = false) {
       if (!el) return;
       el.textContent = testo;
+      if (tooltip) el.title = tooltip;
       if (isEscluso) {
         el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-bold bg-slate-200 text-slate-700 border border-slate-400";
         return;
       }
-      if (min === max) {
+      const EPS = 1e-6;
+      if (Math.abs(max - min) < EPS) {
         el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-600 border border-slate-300";
-      } else if (valore === min) {
+      } else if (Math.abs(rateVal - min) < EPS) {
         el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-extrabold bg-red-100 text-red-800 border border-red-400";
-      } else if (valore >= max) {
+      } else if (rateVal >= max - EPS) {
         el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-400";
       } else {
         el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-semibold bg-slate-100 text-slate-600 border border-slate-200";
@@ -758,30 +788,41 @@
     }
 
     function aggiornaBadgeOperatori() {
-      const soglieTN = getSoglie(statoTurnario.tn_annuali, false);
-      const soglieTOT = getSoglie(statoTurnario.tot_annuali, true);
+      const soglieTN = getSoglieProRata(statoTurnario.tn_annuali, false);
+      const soglieTOT = getSoglieProRata(statoTurnario.tot_annuali, true);
 
       statoTurnario.dipendenti.forEach(dip => {
         const idStr = String(dip.id);
         const totTN = statoTurnario.tn_annuali[idStr] || 0;
         const totTurni = statoTurnario.tot_annuali[idStr] || 0;
+        const ggPerm = statoTurnario.permanenza_giorni[idStr] || 0;
 
-        applicaStileBadgeSemaforo(
+        const rateTN = ggPerm > 0 ? totTN / ggPerm : 0;
+        const rateTOT = ggPerm > 0 ? totTurni / ggPerm : 0;
+        const mediaMeseTOT = ggPerm > 0 ? ((totTurni / ggPerm) * 30.4).toFixed(1) : "0.0";
+
+        applicaStileBadgeSemaforoProRata(
           document.getElementById(`tn-badge-${dip.id}`),
-          totTN,
+          rateTN,
           soglieTN.min,
           soglieTN.max,
           `${totTN} TN`,
-          false
+          `Turni Notturni (TN): ${totTN} (ingresso: ${dip.data_ingresso})`,
+          ggPerm === 0
         );
 
-        applicaStileBadgeSemaforo(
+        const totTooltip = dip.responsabile
+          ? `Responsabile Sala: ${totTurni} turni (escluso dal confronto min/max)`
+          : `Totale Turni: ${totTurni} • Media: ${mediaMeseTOT} turni/mese (ingresso: ${dip.data_ingresso})`;
+
+        applicaStileBadgeSemaforoProRata(
           document.getElementById(`tot-badge-${dip.id}`),
-          totTurni,
+          rateTOT,
           soglieTOT.min,
           soglieTOT.max,
           `${totTurni} TOT`,
-          Boolean(dip.responsabile)
+          totTooltip,
+          Boolean(dip.responsabile) || ggPerm === 0
         );
       });
     }
@@ -826,21 +867,17 @@
           qBadge = `<span class="text-[10px] bg-neutral-900 text-white px-1.5 py-0.5 rounded font-bold shrink-0" title="Vigile (Casco Nero)">V</span>`;
         }
 
-        const totTitle = dip.responsabile
-          ? `Responsabile Sala: escluso dal confronto min/max dei turni totali`
-          : `Totale Turni (T + TN + UCL) fino a questo mese`;
-
         rowsHtml += `<tr class="h-8">`;
         rowsHtml += `
           <td class="sticky-col bg-white px-2.5 py-1.5 font-semibold text-slate-800 border border-slate-300 transition-colors">
             <div class="flex items-center justify-between gap-1.5">
               <div class="flex items-center gap-1.5 min-w-0">
                 ${qBadge}
-                <span class="truncate text-xs" title="${dip.nome}">${dip.nome}</span>
+                <span class="truncate text-xs" title="${dip.nome} (Ingresso: ${dip.data_ingresso})">${dip.nome}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <span id="tn-badge-${dip.id}" title="Turni Notturni (TN) fino a questo mese">0 TN</span>
-                <span id="tot-badge-${dip.id}" title="${totTitle}">0 TOT</span>
+                <span id="tn-badge-${dip.id}">0 TN</span>
+                <span id="tot-badge-${dip.id}">0 TOT</span>
               </div>
             </div>
           </td>`;
@@ -849,15 +886,22 @@
           const isSezD = Boolean(g.turno_sez_d);
           const isNotte = g.tipo_sez_d === "N";
           const isSalto = g.turno_sez_d === dip.salto;
+          const primaDellIngresso = dip.data_ingresso && g.data < dip.data_ingresso;
           const key = `${dip.id}_${g.data}`;
           const val = assegnazioni[key] || "";
 
-          const cellBg = isSalto
+          let cellBg = isSalto
             ? "bg-amber-100"
             : (isSezD ? "bg-amber-50/70" : "bg-white");
 
+          if (primaDellIngresso && !val) {
+            cellBg = "bg-slate-100/80 opacity-60";
+          }
+
           let titleText;
-          if (isSalto) {
+          if (primaDellIngresso) {
+            titleText = `Non ancora in servizio in Sala Operativa (ingresso: ${dip.data_ingresso})`;
+          } else if (isSalto) {
             titleText = isNotte
               ? `Salto (${dip.salto}) - Clicca per straordinario notturno (T, TN, UCL)`
               : `Salto (${dip.salto}) - Clicca per straordinario diurno (T, UCL)`;
@@ -958,21 +1002,25 @@
       }
     }
 
-    function renderBadgeConteggio(valore, min, max, attivo, isTotal = false, isEscluso = false) {
+    function renderBadgeConteggioProRata(valore, rateVal, min, max, attivo, giorniPerm, isTotal = false, isEscluso = false) {
       const baseFont = isTotal ? "font-black" : "font-bold";
-      if (isEscluso) {
-        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-slate-200 text-slate-700 border border-slate-400" title="Responsabile di Sala (escluso dal confronto min/max)">${valore}</span>`;
+      const mediaMese = giorniPerm > 0 ? ((valore / giorniPerm) * 30.4).toFixed(1) : "0.0";
+      const titleInfo = giorniPerm > 0 ? `Ritmo: ${mediaMese} turni/mese (${giorniPerm} gg in servizio)` : "Non in servizio nel periodo";
+
+      if (isEscluso || giorniPerm === 0) {
+        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-slate-200 text-slate-700 border border-slate-400" title="${titleInfo}">${valore}</span>`;
       }
-      if (!attivo || min === max) {
-        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-slate-100 text-slate-700 border border-slate-300">${valore}</span>`;
+      const EPS = 1e-6;
+      if (!attivo || Math.abs(max - min) < EPS) {
+        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-slate-100 text-slate-700 border border-slate-300" title="${titleInfo}">${valore}</span>`;
       }
-      if (valore === min) {
-        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-red-100 text-red-800 border border-red-400" title="Minimo nel gruppo">${valore}</span>`;
+      if (Math.abs(rateVal - min) < EPS) {
+        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-red-100 text-red-800 border border-red-400" title="Ritmo più basso • ${titleInfo}">${valore}</span>`;
       }
-      if (valore >= max) {
-        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-emerald-100 text-emerald-800 border border-emerald-400" title="Massimo nel gruppo">${valore}</span>`;
+      if (rateVal >= max - EPS) {
+        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-emerald-100 text-emerald-800 border border-emerald-400" title="Ritmo più alto • ${titleInfo}">${valore}</span>`;
       }
-      return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-slate-100 text-slate-700 border border-slate-200">${valore}</span>`;
+      return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-slate-100 text-slate-700 border border-slate-200" title="${titleInfo}">${valore}</span>`;
     }
 
     async function caricaDipendenti() {
@@ -982,19 +1030,24 @@
       const res = await fetch(url);
       const lista = await res.json();
 
-      const attivi = lista.filter(d => d.attivo);
-      const attiviNonResp = attivi.filter(d => !d.responsabile);
+      const attiviInServizio = lista.filter(d => d.attivo && d.giorni_permanenza > 0);
+      const attiviNonResp = attiviInServizio.filter(d => !d.responsabile);
 
-      const totVals = attiviNonResp.map(d => d.conteggio_turni);
-      const tnVals = attivi.map(d => d.conteggio_tn);
+      const totRates = attiviNonResp.map(d => d.conteggio_turni / d.giorni_permanenza);
+      const tnRates = attiviInServizio.map(d => d.conteggio_tn / d.giorni_permanenza);
 
-      const minTot = totVals.length ? Math.min(...totVals) : 0;
-      const maxTot = totVals.length ? Math.max(...totVals) : 0;
-      const minTN = tnVals.length ? Math.min(...tnVals) : 0;
-      const maxTN = tnVals.length ? Math.max(...tnVals) : 0;
+      const minTot = totRates.length ? Math.min(...totRates) : 0;
+      const maxTot = totRates.length ? Math.max(...totRates) : 0;
+      const minTN = tnRates.length ? Math.min(...tnRates) : 0;
+      const maxTN = tnRates.length ? Math.max(...tnRates) : 0;
 
       const tbody = document.getElementById("dipendenti-body");
-      tbody.innerHTML = lista.map(d => `
+      tbody.innerHTML = lista.map(d => {
+        const gg = d.giorni_permanenza || 0;
+        const rateTot = gg > 0 ? d.conteggio_turni / gg : 0;
+        const rateTN = gg > 0 ? d.conteggio_tn / gg : 0;
+
+        return `
         <tr class="${d.attivo ? 'bg-white' : 'bg-slate-100 opacity-60'}">
           <td class="px-4 py-2.5 font-semibold text-slate-800">
             <div class="flex items-center gap-2">
@@ -1027,11 +1080,15 @@
             </select>
           </td>
           <td class="px-4 py-2.5 text-center">
-            ${renderBadgeConteggio(d.conteggio_turni, minTot, maxTot, d.attivo, true, Boolean(d.responsabile))}
+            <input type="date" value="${d.data_ingresso || '2026-01-01'}" onchange="cambiaDataIngresso(${d.id}, this.value)"
+              class="border border-slate-300 rounded px-2 py-1 text-xs font-semibold bg-slate-50" />
+          </td>
+          <td class="px-4 py-2.5 text-center">
+            ${renderBadgeConteggioProRata(d.conteggio_turni, rateTot, minTot, maxTot, d.attivo, gg, true, Boolean(d.responsabile))}
           </td>
           <td class="px-4 py-2.5 text-center text-emerald-700 font-semibold">${d.conteggio_t}</td>
           <td class="px-4 py-2.5 text-center">
-            ${renderBadgeConteggio(d.conteggio_tn, minTN, maxTN, d.attivo, false, false)}
+            ${renderBadgeConteggioProRata(d.conteggio_tn, rateTN, minTN, maxTN, d.attivo, gg, false, false)}
           </td>
           <td class="px-4 py-2.5 text-center text-purple-700 font-semibold">${d.conteggio_ucl}</td>
           <td class="px-4 py-2.5 text-right">
@@ -1041,7 +1098,7 @@
             </button>
           </td>
         </tr>
-      `).join("");
+      `}).join("");
     }
 
     async function aggiungiDipendente(e) {
@@ -1050,10 +1107,11 @@
       const qualifica = document.getElementById("new-qualifica").value;
       const responsabile = qualifica === "Q" ? document.getElementById("new-responsabile").checked : false;
       const salto = document.getElementById("new-salto").value;
+      const data_ingresso = document.getElementById("new-ingresso").value;
       const res = await fetch("/api/dipendenti", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nome, qualifica, responsabile, salto })
+        body: JSON.stringify({ nome, qualifica, responsabile, salto, data_ingresso })
       });
       if (res.ok) {
         document.getElementById("new-nome").value = "";
@@ -1092,6 +1150,16 @@
       caricaDipendenti();
     }
 
+    async function cambiaDataIngresso(id, nuovaData) {
+      if (!nuovaData) return;
+      await fetch(`/api/dipendenti/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data_ingresso: nuovaData })
+      });
+      caricaDipendenti();
+    }
+
     async function toggleAttivo(id, attivo) {
       await fetch(`/api/dipendenti/${id}`, {
         method: "PATCH",
@@ -1101,7 +1169,7 @@
       caricaDipendenti();
     }
 
-    initHighlightSelector();
+    initDefaults();
     caricaTurnario();
   </script>
 </body>

@@ -35,6 +35,7 @@ SEQUENZA_32 = [
     "C7", "D7", "A8", "B8", "C8", "D8", "A1", "B1"
 ]
 ANCHOR_DATE = date(2027, 1, 1)
+SOGLIA_AFFIANCAMENTO_GIORNI = 90
 
 app = FastAPI(title="Turnario Sala Operativa - Sez. D")
 
@@ -82,7 +83,8 @@ def init_db():
                 salto TEXT NOT NULL CHECK(salto IN ('D1','D2','D3','D4','D5','D6','D7','D8')),
                 qualifica TEXT NOT NULL DEFAULT 'V' CHECK(qualifica IN ('Q','V')),
                 responsabile INTEGER NOT NULL DEFAULT 0,
-                attivo INTEGER NOT NULL DEFAULT 1
+                attivo INTEGER NOT NULL DEFAULT 1,
+                data_ingresso TEXT NOT NULL DEFAULT '2026-01-01'
             );
         """)
 
@@ -91,6 +93,8 @@ def init_db():
             conn.execute("ALTER TABLE dipendenti ADD COLUMN qualifica TEXT NOT NULL DEFAULT 'V'")
         if "responsabile" not in cols:
             conn.execute("ALTER TABLE dipendenti ADD COLUMN responsabile INTEGER NOT NULL DEFAULT 0")
+        if "data_ingresso" not in cols:
+            conn.execute("ALTER TABLE dipendenti ADD COLUMN data_ingresso TEXT NOT NULL DEFAULT '2026-01-01'")
 
         table_sql_row = conn.execute(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='assegnazioni'"
@@ -145,21 +149,41 @@ def startup_event():
     init_db()
 
 
-def auto_compila_periodo(conn: sqlite3.Connection, anno: int, mese: Optional[int] = None) -> int:
+def parse_data_ingresso(val: Optional[str]) -> date:
+    if not val:
+        return date(2026, 1, 1)
+    try:
+        return date.fromisoformat(val)
+    except ValueError:
+        return date(2026, 1, 1)
+
+
+def auto_compila_periodo(
+    conn: sqlite3.Connection,
+    anno: int,
+    mese: Optional[int] = None,
+    affiancamento: bool = False
+) -> int:
     dipendenti = [
         dict(r) for r in conn.execute(
-            "SELECT id, nome, salto, qualifica, responsabile FROM dipendenti WHERE attivo = 1"
+            "SELECT id, nome, salto, qualifica, responsabile, data_ingresso FROM dipendenti WHERE attivo = 1"
         ).fetchall()
     ]
     if not dipendenti:
         return 0
+
+    for d in dipendenti:
+        d["dt_ingresso"] = parse_data_ingresso(d.get("data_ingresso"))
+
+    dip_by_id = {d["id"]: d for d in dipendenti}
 
     mesi_da_elaborare = [mese] if mese else list(range(1, 13))
     primo_mese = mesi_da_elaborare[0]
     ultimo_mese = mesi_da_elaborare[-1]
     ultimo_giorno_periodo = calendar.monthrange(anno, ultimo_mese)[1]
 
-    inizio_anno_str = f"{anno:04d}-01-01"
+    inizio_anno = date(anno, 1, 1)
+    inizio_anno_str = inizio_anno.isoformat()
     fine_periodo_str = f"{anno:04d}-{ultimo_mese:02d}-{ultimo_giorno_periodo:02d}"
 
     rows = conn.execute(
@@ -218,11 +242,47 @@ def auto_compila_periodo(conn: sqlite3.Connection, anno: int, mese: Optional[int
             if mansione == "TN":
                 conteggio_tn[did] += 1
 
+    def giorni_permanenza_anno(dip_obj: dict, rif_date: date) -> int:
+        start_eff = max(inizio_anno, dip_obj["dt_ingresso"])
+        return max(1, (rif_date - start_eff).days + 1)
+
+    def e_neo_entrato(dip_obj: dict, rif_date: date) -> bool:
+        return (rif_date - dip_obj["dt_ingresso"]).days < SOGLIA_AFFIANCAMENTO_GIORNI
+
+    def rate_tn(dip_obj: dict, rif_date: date) -> float:
+        return conteggio_tn[dip_obj["id"]] / giorni_permanenza_anno(dip_obj, rif_date)
+
+    def rate_tot(dip_obj: dict, rif_date: date) -> float:
+        return conteggio_tot[dip_obj["id"]] / giorni_permanenza_anno(dip_obj, rif_date)
+
+    def filtra_per_affiancamento(
+        candidati: list[dict],
+        gia_scelti_ids: list[int],
+        posti_target: int,
+        max_neo_consentiti: int,
+        rif_date: date
+    ) -> list[dict]:
+        """
+        Vincolo morbido di affiancamento: se nel gruppo sono già stati raggiunti i neo-entrati
+        massimi consentiti, dà precedenza agli operatori esperti (se disponibili).
+        """
+        if not affiancamento or not candidati:
+            return candidati
+        neo_attuali = sum(1 for did in gia_scelti_ids if did in dip_by_id and e_neo_entrato(dip_by_id[did], rif_date))
+        posti_rimanenti = posti_target - len(gia_scelti_ids)
+        if neo_attuali >= max_neo_consentiti or (neo_attuali + posti_rimanenti > max_neo_consentiti and neo_attuali >= max_neo_consentiti):
+            esperti = [c for c in candidati if not e_neo_entrato(c, rif_date)]
+            if esperti:
+                return esperti
+        return candidati
+
     for blocco in blocchi:
         codice_turno = blocco[0]["turno_sez_d"]
         date_blocco = [b["data"] for b in blocco]
+        rif_date_blocco = date.fromisoformat(blocco[-1]["data"])
         blocco_ha_notte = any(b["tipo_sez_d"] == "N" for b in blocco)
 
+        # --- FASE 1: Copertura con continuità sull'intero blocco (D + N) ---
         gia_q_t, gia_q_tn = set(), set()
         gia_v_t, gia_v_tn = set(), set()
 
@@ -242,6 +302,8 @@ def auto_compila_periodo(conn: sqlite3.Connection, anno: int, mese: Optional[int
             if dip_obj["salto"] == codice_turno:
                 return False
             for dt in date_blocco:
+                if date.fromisoformat(dt) < dip_obj["dt_ingresso"]:
+                    return False
                 if (dip_obj["id"], dt) in assegnazioni:
                     return False
             return True
@@ -252,19 +314,32 @@ def auto_compila_periodo(conn: sqlite3.Connection, anno: int, mese: Optional[int
         scelti_q_tn = list(gia_q_tn)
         scelti_q_t = list(gia_q_t)
 
+        # Max 1 neo-entrato su 2 Qualificati (così c'è sempre almeno 1 Q esperto)
         if blocco_ha_notte and len(scelti_q_tn) < 1 and disp_q:
+            pool_q = filtra_per_affiancamento(disp_q, scelti_q_tn + scelti_q_t, 2, 1, rif_date_blocco)
             candidati_q_tn = sorted(
-                disp_q,
-                key=lambda x: (conteggio_tn[x["id"]], 0 if x["responsabile"] else 1, conteggio_tot[x["id"]], x["id"])
+                pool_q,
+                key=lambda x: (
+                    round(rate_tn(x, rif_date_blocco), 6),
+                    0 if x["responsabile"] else 1,
+                    round(rate_tot(x, rif_date_blocco), 6),
+                    x["id"]
+                )
             )
             scelto = candidati_q_tn[0]
             scelti_q_tn.append(scelto["id"])
             disp_q.remove(scelto)
 
         while (len(scelti_q_tn) + len(scelti_q_t)) < 2 and disp_q:
+            pool_q = filtra_per_affiancamento(disp_q, scelti_q_tn + scelti_q_t, 2, 1, rif_date_blocco)
             candidati_q_t = sorted(
-                disp_q,
-                key=lambda x: (0 if x["responsabile"] else 1, conteggio_tot[x["id"]], conteggio_tn[x["id"]], x["id"])
+                pool_q,
+                key=lambda x: (
+                    0 if x["responsabile"] else 1,
+                    round(rate_tot(x, rif_date_blocco), 6),
+                    round(rate_tn(x, rif_date_blocco), 6),
+                    x["id"]
+                )
             )
             scelto = candidati_q_t[0]
             scelti_q_t.append(scelto["id"])
@@ -273,19 +348,30 @@ def auto_compila_periodo(conn: sqlite3.Connection, anno: int, mese: Optional[int
         scelti_v_tn = list(gia_v_tn)
         scelti_v_t = list(gia_v_t)
 
+        # Max 2 neo-entrati su 4 Vigili (così ci sono sempre almeno 2 V esperti)
         if blocco_ha_notte and len(scelti_v_tn) < 1 and disp_v:
+            pool_v = filtra_per_affiancamento(disp_v, scelti_v_tn + scelti_v_t, 4, 2, rif_date_blocco)
             candidati_v_tn = sorted(
-                disp_v,
-                key=lambda x: (conteggio_tn[x["id"]], conteggio_tot[x["id"]], x["id"])
+                pool_v,
+                key=lambda x: (
+                    round(rate_tn(x, rif_date_blocco), 6),
+                    round(rate_tot(x, rif_date_blocco), 6),
+                    x["id"]
+                )
             )
             scelto = candidati_v_tn[0]
             scelti_v_tn.append(scelto["id"])
             disp_v.remove(scelto)
 
         while (len(scelti_v_tn) + len(scelti_v_t)) < 4 and disp_v:
+            pool_v = filtra_per_affiancamento(disp_v, scelti_v_tn + scelti_v_t, 4, 2, rif_date_blocco)
             candidati_v_t = sorted(
-                disp_v,
-                key=lambda x: (conteggio_tot[x["id"]], conteggio_tn[x["id"]], x["id"])
+                pool_v,
+                key=lambda x: (
+                    round(rate_tot(x, rif_date_blocco), 6),
+                    round(rate_tn(x, rif_date_blocco), 6),
+                    x["id"]
+                )
             )
             scelto = candidati_v_t[0]
             scelti_v_t.append(scelto["id"])
@@ -299,8 +385,10 @@ def auto_compila_periodo(conn: sqlite3.Connection, anno: int, mese: Optional[int
             for did in scelti_q_t + scelti_v_t:
                 registra(did, dt, "T")
 
+        # --- FASE 2 (Fallback): Copertura singolo giorno ---
         for b_info in blocco:
             dt = b_info["data"]
+            dt_obj = date.fromisoformat(dt)
             is_notte = (b_info["tipo_sez_d"] == "N")
 
             q_presenti = [
@@ -317,26 +405,43 @@ def auto_compila_periodo(conn: sqlite3.Connection, anno: int, mese: Optional[int
 
             disp_q_giorno = [
                 d for d in dipendenti
-                if d["qualifica"] == "Q" and d["salto"] != codice_turno and (d["id"], dt) not in assegnazioni
+                if d["qualifica"] == "Q"
+                and d["salto"] != codice_turno
+                and dt_obj >= d["dt_ingresso"]
+                and (d["id"], dt) not in assegnazioni
             ]
             disp_v_giorno = [
                 d for d in dipendenti
-                if d["qualifica"] == "V" and d["salto"] != codice_turno and (d["id"], dt) not in assegnazioni
+                if d["qualifica"] == "V"
+                and d["salto"] != codice_turno
+                and dt_obj >= d["dt_ingresso"]
+                and (d["id"], dt) not in assegnazioni
             ]
 
             while len(q_presenti) < 2 and disp_q_giorno:
+                pool_q = filtra_per_affiancamento(disp_q_giorno, [x["id"] for x in q_presenti], 2, 1, dt_obj)
                 if is_notte and not has_q_tn:
                     candidati = sorted(
-                        disp_q_giorno,
-                        key=lambda x: (conteggio_tn[x["id"]], 0 if x["responsabile"] else 1, conteggio_tot[x["id"]], x["id"])
+                        pool_q,
+                        key=lambda x: (
+                            round(rate_tn(x, dt_obj), 6),
+                            0 if x["responsabile"] else 1,
+                            round(rate_tot(x, dt_obj), 6),
+                            x["id"]
+                        )
                     )
                     scelto = candidati[0]
                     registra(scelto["id"], dt, "TN")
                     has_q_tn = True
                 else:
                     candidati = sorted(
-                        disp_q_giorno,
-                        key=lambda x: (0 if x["responsabile"] else 1, conteggio_tot[x["id"]], conteggio_tn[x["id"]], x["id"])
+                        pool_q,
+                        key=lambda x: (
+                            0 if x["responsabile"] else 1,
+                            round(rate_tot(x, dt_obj), 6),
+                            round(rate_tn(x, dt_obj), 6),
+                            x["id"]
+                        )
                     )
                     scelto = candidati[0]
                     registra(scelto["id"], dt, "T")
@@ -344,18 +449,27 @@ def auto_compila_periodo(conn: sqlite3.Connection, anno: int, mese: Optional[int
                 disp_q_giorno.remove(scelto)
 
             while len(v_presenti) < 4 and disp_v_giorno:
+                pool_v = filtra_per_affiancamento(disp_v_giorno, [x["id"] for x in v_presenti], 4, 2, dt_obj)
                 if is_notte and not has_v_tn:
                     candidati = sorted(
-                        disp_v_giorno,
-                        key=lambda x: (conteggio_tn[x["id"]], conteggio_tot[x["id"]], x["id"])
+                        pool_v,
+                        key=lambda x: (
+                            round(rate_tn(x, dt_obj), 6),
+                            round(rate_tot(x, dt_obj), 6),
+                            x["id"]
+                        )
                     )
                     scelto = candidati[0]
                     registra(scelto["id"], dt, "TN")
                     has_v_tn = True
                 else:
                     candidati = sorted(
-                        disp_v_giorno,
-                        key=lambda x: (conteggio_tot[x["id"]], conteggio_tn[x["id"]], x["id"])
+                        pool_v,
+                        key=lambda x: (
+                            round(rate_tot(x, dt_obj), 6),
+                            round(rate_tn(x, dt_obj), 6),
+                            x["id"]
+                        )
                     )
                     scelto = candidati[0]
                     registra(scelto["id"], dt, "T")
@@ -382,6 +496,7 @@ class DipendenteCreate(BaseModel):
     salto: Literal["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"]
     qualifica: Literal["Q", "V"] = "V"
     responsabile: bool = False
+    data_ingresso: Optional[str] = None
 
 
 class DipendenteUpdate(BaseModel):
@@ -390,6 +505,7 @@ class DipendenteUpdate(BaseModel):
     qualifica: Optional[Literal["Q", "V"]] = None
     responsabile: Optional[bool] = None
     attivo: Optional[bool] = None
+    data_ingresso: Optional[str] = None
 
 
 class AssegnazioneInput(BaseModel):
@@ -478,14 +594,16 @@ def get_turnario_mensile(anno: int, mese: int):
     num_giorni = calendar.monthrange(anno, mese)[1]
     giorni_info = [calcola_turno_giorno(date(anno, mese, g)) for g in range(1, num_giorni + 1)]
 
+    inizio_anno = date(anno, 1, 1)
+    fine_mese_date = date(anno, mese, num_giorni)
     data_inizio = f"{anno:04d}-{mese:02d}-01"
-    data_fine = f"{anno:04d}-{mese:02d}-{num_giorni:02d}"
+    data_fine = fine_mese_date.isoformat()
 
     with get_db() as conn:
         dipendenti = [
             dict(row) for row in conn.execute(
                 """
-                SELECT id, nome, salto, qualifica, responsabile
+                SELECT id, nome, salto, qualifica, responsabile, data_ingresso
                 FROM dipendenti
                 WHERE attivo = 1
                 ORDER BY qualifica ASC, responsabile DESC, nome ASC
@@ -506,7 +624,7 @@ def get_turnario_mensile(anno: int, mese: int):
             WHERE data BETWEEN ? AND ?
             GROUP BY dipendente_id
             """,
-            (f"{anno:04d}-01-01", data_fine)
+            (inizio_anno.isoformat(), data_fine)
         ).fetchall()
 
     assegnazioni_map = {
@@ -516,6 +634,16 @@ def get_turnario_mensile(anno: int, mese: int):
     tn_annuali_map = {str(r["dipendente_id"]): r["tot_tn"] or 0 for r in annual_rows}
     tot_annuali_map = {str(r["dipendente_id"]): r["tot_turni"] or 0 for r in annual_rows}
 
+    # Calcola i giorni di permanenza nell'anno fino alla fine del mese visualizzato per il semaforo pro-rata
+    permanenza_giorni_map = {}
+    for d in dipendenti:
+        dt_ing = parse_data_ingresso(d.get("data_ingresso"))
+        start_eff = max(inizio_anno, dt_ing)
+        if fine_mese_date < start_eff:
+            permanenza_giorni_map[str(d["id"])] = 0
+        else:
+            permanenza_giorni_map[str(d["id"])] = (fine_mese_date - start_eff).days + 1
+
     return {
         "anno": anno,
         "mese": mese,
@@ -524,22 +652,23 @@ def get_turnario_mensile(anno: int, mese: int):
         "assegnazioni": assegnazioni_map,
         "tn_annuali": tn_annuali_map,
         "tot_annuali": tot_annuali_map,
+        "permanenza_giorni": permanenza_giorni_map,
     }
 
 
 @app.post("/api/autocompila/{anno}")
-def autocompila_anno(anno: int):
+def autocompila_anno(anno: int, affiancamento: bool = False):
     with get_db() as conn:
-        inseriti = auto_compila_periodo(conn, anno, mese=None)
+        inseriti = auto_compila_periodo(conn, anno, mese=None, affiancamento=affiancamento)
     return {"status": "ok", "inseriti": inseriti}
 
 
 @app.post("/api/autocompila/{anno}/{mese}")
-def autocompila_mese(anno: int, mese: int):
+def autocompila_mese(anno: int, mese: int, affiancamento: bool = False):
     if not (1 <= mese <= 12):
         raise HTTPException(status_code=400, detail="Mese non valido")
     with get_db() as conn:
-        inseriti = auto_compila_periodo(conn, anno, mese=mese)
+        inseriti = auto_compila_periodo(conn, anno, mese=mese, affiancamento=affiancamento)
     return {"status": "ok", "inseriti": inseriti}
 
 
@@ -615,7 +744,7 @@ def lista_dipendenti(anno: int = 2027, mese: Optional[int] = None):
         dipendenti = [
             dict(row) for row in conn.execute(
                 """
-                SELECT id, nome, salto, qualifica, responsabile, attivo
+                SELECT id, nome, salto, qualifica, responsabile, attivo, data_ingresso
                 FROM dipendenti
                 ORDER BY attivo DESC, qualifica ASC, responsabile DESC, nome ASC
                 """
@@ -624,9 +753,11 @@ def lista_dipendenti(anno: int = 2027, mese: Optional[int] = None):
 
         if mese:
             num_giorni = calendar.monthrange(anno, mese)[1]
-            start_d, end_d = f"{anno:04d}-{mese:02d}-01", f"{anno:04d}-{mese:02d}-{num_giorni:02d}"
+            start_dt = date(anno, mese, 1)
+            end_dt = date(anno, mese, num_giorni)
         else:
-            start_d, end_d = f"{anno:04d}-01-01", f"{anno:04d}-12-31"
+            start_dt = date(anno, 1, 1)
+            end_dt = date(anno, 12, 31)
 
         stats_rows = conn.execute("""
             SELECT dipendente_id, mansione, COUNT(*) as totale
@@ -634,7 +765,7 @@ def lista_dipendenti(anno: int = 2027, mese: Optional[int] = None):
             WHERE data BETWEEN ? AND ?
               AND mansione IN ('T', 'TN', 'UCL')
             GROUP BY dipendente_id, mansione
-        """, (start_d, end_d)).fetchall()
+        """, (start_dt.isoformat(), end_dt.isoformat())).fetchall()
 
     stats = {}
     for r in stats_rows:
@@ -649,6 +780,10 @@ def lista_dipendenti(anno: int = 2027, mese: Optional[int] = None):
         d["conteggio_tn"] = s["TN"]
         d["conteggio_ucl"] = s["UCL"]
 
+        dt_ing = parse_data_ingresso(d.get("data_ingresso"))
+        start_eff = max(start_dt, dt_ing)
+        d["giorni_permanenza"] = 0 if end_dt < start_eff else (end_dt - start_eff).days + 1
+
     return dipendenti
 
 
@@ -658,11 +793,17 @@ def crea_dipendente(payload: DipendenteCreate):
     if not nome_pulito:
         raise HTTPException(status_code=400, detail="Nome obbligatorio")
     is_resp = 1 if (payload.qualifica == "Q" and payload.responsabile) else 0
+    data_ing = payload.data_ingresso if payload.data_ingresso else date.today().isoformat()
+    try:
+        date.fromisoformat(data_ing)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Data di ingresso non valida")
+
     try:
         with get_db() as conn:
             cur = conn.execute(
-                "INSERT INTO dipendenti (nome, salto, qualifica, responsabile) VALUES (?, ?, ?, ?)",
-                (nome_pulito, payload.salto, payload.qualifica, is_resp)
+                "INSERT INTO dipendenti (nome, salto, qualifica, responsabile, data_ingresso) VALUES (?, ?, ?, ?, ?)",
+                (nome_pulito, payload.salto, payload.qualifica, is_resp, data_ing)
             )
             return {
                 "id": cur.lastrowid,
@@ -670,7 +811,8 @@ def crea_dipendente(payload: DipendenteCreate):
                 "salto": payload.salto,
                 "qualifica": payload.qualifica,
                 "responsabile": is_resp,
-                "attivo": 1
+                "attivo": 1,
+                "data_ingresso": data_ing
             }
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=400, detail="Dipendente già presente")
@@ -687,6 +829,12 @@ def aggiorna_dipendente(dipendente_id: int, payload: DipendenteUpdate):
         nuovo_salto = payload.salto if payload.salto is not None else row["salto"]
         nuova_qualifica = payload.qualifica if payload.qualifica is not None else row["qualifica"]
         nuovo_attivo = (1 if payload.attivo else 0) if payload.attivo is not None else row["attivo"]
+        nuova_data_ingresso = payload.data_ingresso if payload.data_ingresso is not None else row["data_ingresso"]
+
+        try:
+            date.fromisoformat(nuova_data_ingresso)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Data di ingresso non valida")
 
         if payload.responsabile is not None:
             nuovo_resp = 1 if (nuova_qualifica == "Q" and payload.responsabile) else 0
@@ -694,8 +842,12 @@ def aggiorna_dipendente(dipendente_id: int, payload: DipendenteUpdate):
             nuovo_resp = row["responsabile"] if nuova_qualifica == "Q" else 0
 
         conn.execute(
-            "UPDATE dipendenti SET nome = ?, salto = ?, qualifica = ?, responsabile = ?, attivo = ? WHERE id = ?",
-            (nuovo_nome, nuovo_salto, nuova_qualifica, nuovo_resp, nuovo_attivo, dipendente_id)
+            """
+            UPDATE dipendenti
+            SET nome = ?, salto = ?, qualifica = ?, responsabile = ?, attivo = ?, data_ingresso = ?
+            WHERE id = ?
+            """,
+            (nuovo_nome, nuovo_salto, nuova_qualifica, nuovo_resp, nuovo_attivo, nuova_data_ingresso, dipendente_id)
         )
     return {"status": "ok"}
 
