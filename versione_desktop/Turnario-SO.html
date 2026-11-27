@@ -1,0 +1,3436 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turnario Sala Operativa - Sezione D (Desktop)</title>
+  <style>
+/* Tailwind-compatible Preflight + Utility CSS (100% offline, zero dipendenze esterne) */
+*, ::before, ::after {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: #e2e8f0;
+}
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  tab-size: 4;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+body {
+  margin: 0;
+  line-height: inherit;
+}
+h1, h2, h3, h4, p, figure, blockquote, dl, dd {
+  margin: 0;
+}
+h1, h2, h3, h4 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+button, input, optgroup, select, textarea {
+  font-family: inherit;
+  font-feature-settings: inherit;
+  font-variation-settings: inherit;
+  font-size: 100%;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+button, select {
+  text-transform: none;
+}
+button, [type="button"], [type="reset"], [type="submit"] {
+  -webkit-appearance: button;
+  background-color: transparent;
+  background-image: none;
+}
+button:not(:disabled), [role="button"]:not(:disabled) {
+  cursor: pointer;
+}
+table {
+  text-indent: 0;
+  border-color: inherit;
+  border-collapse: collapse;
+}
+svg {
+  display: block;
+  vertical-align: middle;
+}
+[hidden] {
+  display: none;
+}
+
+/* Layout & tabella turnario */
+.table-container {
+  max-height: calc(100vh - 146px); /* include la riga fissa del ricalcolo */
+  overflow: auto;
+}
+th.sticky-col, td.sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+}
+thead tr:nth-child(1) th {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+thead tr:nth-child(2) th {
+  position: sticky;
+  top: 28px;
+  z-index: 30;
+  height: 36px; /* altezza fissa: non cambia tra giorni coperti e scoperti */
+}
+thead th.sticky-col {
+  z-index: 40;
+}
+
+/* Evidenziazione mirino riga/colonna/cella */
+td.hl-cross {
+  box-shadow: inset 0 0 0 9999px rgba(14, 165, 233, 0.14);
+}
+td.sticky-col.hl-cross {
+  background-color: #e0f2fe !important;
+  color: #0369a1;
+}
+th.hl-col-head {
+  box-shadow: inset 0 -3px 0 0 #38bdf8, inset 0 0 0 9999px rgba(56, 189, 248, 0.22);
+}
+td.hl-active {
+  box-shadow: inset 0 0 0 2px #0284c7, inset 0 0 0 9999px rgba(14, 165, 233, 0.22) !important;
+}
+
+.print-only { display: none; }
+body.misura-stampa .table-container { max-height: none !important; overflow: visible !important; }
+body.misura-stampa thead tr:nth-child(2) th { height: auto; }
+body.misura-stampa #turnario-head th, body.misura-stampa #turnario-body td { padding-top: 2px !important; padding-bottom: 2px !important; }
+body.misura-stampa #turnario-head th { padding-left: 0 !important; padding-right: 0 !important; white-space: nowrap; }
+body.misura-stampa #turnario-head th div { font-size: 8px !important; }
+body.misura-stampa #turnario-body tr { height: auto !important; }
+body.misura-stampa #turnario-body td span { padding-top: 0 !important; padding-bottom: 0 !important; }
+body.misura-stampa th.sticky-col, body.misura-stampa td.sticky-col { width: 285px !important; }
+@media print {
+  @page { size: A4 landscape; margin: 6mm; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .no-print { display: none !important; }
+  .print-only { display: block; }
+  html, body { background: white !important; }
+  body { font-size: 9px; }
+  main { padding: 0 !important; }
+  .table-container { max-height: none; overflow: visible; border: none; box-shadow: none; }
+  /* versione compatta per stare in un solo foglio */
+  thead th { position: static !important; }
+  thead tr:nth-child(2) th { height: auto; }
+  #turnario-head th, #turnario-body td { padding-top: 2px !important; padding-bottom: 2px !important; }
+  #turnario-head th { padding-left: 0 !important; padding-right: 0 !important; white-space: nowrap; }
+  #turnario-head th div { font-size: 8px !important; letter-spacing: -0.04em; }
+  #turnario-body tr { height: auto !important; }
+  #turnario-body td span { padding-top: 0 !important; padding-bottom: 0 !important; }
+  th.sticky-col, td.sticky-col { width: 285px !important; position: static !important; }
+  .hl-cross, .hl-active, .hl-col-head { box-shadow: none !important; }
+  tr { page-break-inside: avoid; }
+}
+
+/* Utility classes */
+.bg-amber-100 { background-color: #fef3c7; }
+.bg-amber-50 { background-color: #fffbeb; }
+.bg-amber-50\/70 { background-color: rgb(255 251 235 / 0.7); }
+.bg-amber-500 { background-color: #f59e0b; }
+.bg-emerald-100 { background-color: #d1fae5; }
+.bg-emerald-200 { background-color: #a7f3d0; }
+.bg-emerald-50 { background-color: #ecfdf5; }
+.bg-emerald-600 { background-color: #059669; }
+.bg-emerald-700 { background-color: #047857; }
+.bg-neutral-900 { background-color: #171717; }
+.bg-purple-600 { background-color: #9333ea; }
+.bg-red-100 { background-color: #fee2e2; }
+.bg-red-200 { background-color: #fecaca; }
+.bg-red-600 { background-color: #dc2626; }
+.bg-red-700 { background-color: #b91c1c; }
+.bg-red-800 { background-color: #991b1b; }
+.bg-red-900\/70 { background-color: rgb(127 29 29 / 0.7); }
+.bg-sky-600 { background-color: #0284c7; }
+.bg-slate-100 { background-color: #f1f5f9; }
+.bg-slate-100\/80 { background-color: rgb(241 245 249 / 0.8); }
+.bg-slate-200 { background-color: #e2e8f0; }
+.bg-slate-50 { background-color: #f8fafc; }
+.bg-slate-500 { background-color: #64748b; }
+.bg-slate-700 { background-color: #334155; }
+.bg-slate-800 { background-color: #1e293b; }
+.bg-slate-900\/60 { background-color: rgb(15 23 42 / 0.6); }
+.bg-transparent { background-color: transparent; }
+.bg-white { background-color: #ffffff; }
+.block { display: block; }
+.border { border-width: 1px; }
+.border-amber-200 { border-color: #fde68a; }
+.border-amber-300 { border-color: #fcd34d; }
+.border-amber-400 { border-color: #fbbf24; }
+.border-b { border-bottom-width: 1px; }
+.border-collapse { border-collapse: collapse; }
+.border-emerald-200 { border-color: #a7f3d0; }
+.border-emerald-400 { border-color: #34d399; }
+.border-l { border-left-width: 1px; }
+.border-red-300 { border-color: #fca5a5; }
+.border-red-400 { border-color: #f87171; }
+.border-red-600 { border-color: #dc2626; }
+.border-slate-200 { border-color: #e2e8f0; }
+.border-slate-300 { border-color: #cbd5e1; }
+.border-slate-400 { border-color: #94a3b8; }
+.border-slate-600 { border-color: #475569; }
+.cursor-pointer { cursor: pointer; }
+.divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #e2e8f0; }
+.divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; border-bottom-width: 0px; }
+.fixed { position: fixed; }
+.flex { display: flex; }
+.flex-1 { flex: 1 1 0%; }
+.flex-wrap { flex-wrap: wrap; }
+.font-black { font-weight: 900; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.font-medium { font-weight: 500; }
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; }
+.font-sans { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+.font-semibold { font-weight: 600; }
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-2\.5 { gap: 0.625rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.h-3 { height: 0.75rem; }
+.h-3\.5 { height: 0.875rem; }
+.h-4 { height: 1rem; }
+.h-5 { height: 1.25rem; }
+.h-8 { height: 2rem; }
+.inline-block { display: inline-block; }
+.inline-flex { display: inline-flex; }
+.inset-0 { inset: 0px; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.leading-none { line-height: 1; }
+.leading-tight { line-height: 1.25; }
+.max-w-6xl { max-width: 72rem; }
+.max-w-full { max-width: 100%; }
+.max-w-md { max-width: 28rem; }
+.max-w-sm { max-width: 24rem; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-2\.5 { margin-bottom: 0.625rem; }
+.mb-3 { margin-bottom: 0.75rem; }
+.mb-4 { margin-bottom: 1rem; }
+.min-w-0 { min-width: 0px; }
+.min-w-\[160px\] { min-width: 160px; }
+.min-w-\[28px\] { min-width: 28px; }
+.ml-1\.5 { margin-left: 0.375rem; }
+.mt-0\.5 { margin-top: 0.125rem; }
+.mt-4 { margin-top: 1rem; }
+.mx-0\.5 { margin-left: 0.125rem; margin-right: 0.125rem; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.opacity-60 { opacity: 0.6; }
+.opacity-40 { opacity: 0.4; }
+.whitespace-nowrap { white-space: nowrap; }
+.max-w-elenco { max-width: 1480px; }
+.overflow-x-auto { overflow-x: auto; }
+.modale-scorrevole { max-height: calc(100vh - 2rem); overflow-y: auto; }
+.overflow-hidden { overflow: hidden; }
+.p-1 { padding: 0.25rem; }
+.p-2 { padding: 0.5rem; }
+.p-2\.5 { padding: 0.625rem; }
+.p-3 { padding: 0.75rem; }
+.p-3\.5 { padding: 0.875rem; }
+.p-4 { padding: 1rem; }
+.p-5 { padding: 1.25rem; }
+.pl-2 { padding-left: 0.5rem; }
+.px-0\.5 { padding-left: 0.125rem; padding-right: 0.125rem; }
+.px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+.px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.ring-1 { --tw-ring-offset-shadow: 0 0 #0000; --tw-ring-shadow: 0 0 0 1px var(--tw-ring-color, rgb(59 130 246 / 0.5)); box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000); }
+.ring-amber-400 { --tw-ring-color: #fbbf24; }
+.ring-red-500 { --tw-ring-color: #ef4444; }
+.ring-red-600 { --tw-ring-color: #dc2626; }
+.rounded { border-radius: 0.25rem; }
+.rounded-full { border-radius: 9999px; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.select-none { user-select: none; }
+.shadow { box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); }
+.shadow-md { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
+.shadow-sm { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+.shadow-xl { box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); }
+.shadow-xs { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+.shrink-0 { flex-shrink: 0; }
+.space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+.table-fixed { table-layout: fixed; }
+.text-\[10\.5px\] { font-size: 10.5px; }
+.text-\[10px\] { font-size: 10px; }
+.text-\[11px\] { font-size: 11px; }
+.text-\[9\.5px\] { font-size: 9.5px; }
+.text-\[9px\] { font-size: 9px; }
+.text-amber-300 { color: #fcd34d; }
+.text-amber-600 { color: #d97706; }
+.text-amber-700 { color: #b45309; }
+.text-amber-800 { color: #92400e; }
+.text-amber-900 { color: #78350f; }
+.text-amber-950 { color: #451a03; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-center { text-align: center; }
+.text-emerald-700 { color: #047857; }
+.text-emerald-800 { color: #065f46; }
+.text-emerald-900 { color: #064e3b; }
+.text-emerald-950 { color: #022c22; }
+.text-indigo-700 { color: #4338ca; }
+.text-left { text-align: left; }
+.text-purple-700 { color: #7e22ce; }
+.text-red-700 { color: #b91c1c; }
+.text-red-800 { color: #991b1b; }
+.text-red-950 { color: #450a0a; }
+.text-right { text-align: right; }
+.text-slate-200 { color: #e2e8f0; }
+.text-slate-300 { color: #cbd5e1; }
+.text-slate-400 { color: #94a3b8; }
+.text-slate-500 { color: #64748b; }
+.text-slate-600 { color: #475569; }
+.text-slate-700 { color: #334155; }
+.text-slate-800 { color: #1e293b; }
+.text-slate-900 { color: #0f172a; }
+.text-slate-950 { color: #020617; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-white { color: #ffffff; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.tracking-tight { letter-spacing: -0.025em; }
+.tracking-tighter { letter-spacing: -0.05em; }
+.tracking-wider { letter-spacing: 0.05em; }
+.transition-colors { transition-property: color, background-color, border-color, text-decoration-color, fill, stroke; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+.transition-opacity { transition-property: opacity; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+.transition-shadow { transition-property: box-shadow; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uppercase { text-transform: uppercase; }
+.w-20 { width: 5rem; }
+.w-3 { width: 0.75rem; }
+.w-5 { width: 1.25rem; }
+.w-\[255px\] { width: 255px; }
+.w-full { width: 100%; }
+.z-50 { z-index: 50; }
+.hidden { display: none; }
+.file\:bg-slate-800::file-selector-button { background-color: #1e293b; }
+.file\:border-0::file-selector-button { border-width: 0px; }
+.file\:font-semibold::file-selector-button { font-weight: 600; }
+.file\:mr-2::file-selector-button { margin-right: 0.5rem; }
+.file\:px-2\.5::file-selector-button { padding-left: 0.625rem; padding-right: 0.625rem; }
+.file\:py-1::file-selector-button { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.file\:rounded::file-selector-button { border-radius: 0.25rem; }
+.file\:text-white::file-selector-button { color: #ffffff; }
+.file\:text-xs::file-selector-button { font-size: 0.75rem; line-height: 1rem; }
+.hover\:bg-amber-400:hover { background-color: #fbbf24; }
+.hover\:bg-amber-50:hover { background-color: #fffbeb; }
+.hover\:bg-emerald-700:hover { background-color: #047857; }
+.hover\:bg-emerald-800:hover { background-color: #065f46; }
+.hover\:bg-red-100:hover { background-color: #fee2e2; }
+.hover\:bg-red-200:hover { background-color: #fecaca; }
+.hover\:bg-red-700:hover { background-color: #b91c1c; }
+.hover\:bg-red-800:hover { background-color: #991b1b; }
+.hover\:bg-slate-300:hover { background-color: #cbd5e1; }
+.hover\:bg-slate-50:hover { background-color: #f8fafc; }
+.hover\:bg-slate-700:hover { background-color: #334155; }
+.focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
+.focus\:ring-2:focus { --tw-ring-offset-shadow: 0 0 #0000; --tw-ring-shadow: 0 0 0 2px var(--tw-ring-color, rgb(59 130 246 / 0.5)); box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000); }
+.focus\:ring-amber-500:focus { --tw-ring-color: #f59e0b; }
+.focus\:ring-emerald-600:focus { --tw-ring-color: #059669; }
+.focus\:ring-indigo-600:focus { --tw-ring-color: #4f46e5; }
+.focus\:ring-red-600:focus { --tw-ring-color: #dc2626; }
+.disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
+.disabled\:opacity-40:disabled { opacity: 0.4; }
+.hover\:file\:bg-slate-700::file-selector-button:hover { background-color: #334155; }
+.bg-sky-50 { background-color: #f0f9ff; }
+.border-sky-300 { border-color: #7dd3fc; }
+.text-sky-700 { color: #0369a1; }
+.text-sky-900 { color: #0c4a6e; }
+.text-sky-950 { color: #082f49; }
+.hover\:bg-sky-700:hover { background-color: #0369a1; }
+.max-w-lg { max-width: 32rem; }
+.invisible { visibility: hidden; }
+.ring-2 { --tw-ring-offset-shadow: 0 0 #0000; --tw-ring-shadow: 0 0 0 2px var(--tw-ring-color, rgb(59 130 246 / 0.5)); box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000); }
+.ricalcolo-lista { max-height: 50vh; overflow-y: auto; }
+@media (min-width: 768px) { .md\:col-span-2 { grid-column: span 2 / span 2; } }
+@media (min-width: 768px) { .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+
+  <!-- Input nascosto per apertura file in modalità standalone universale -->
+  <input id="input-open-json" type="file" accept=".json,application/json" class="hidden" onchange="gestisciAperturaFileInput(event)" />
+
+  <!-- Navbar compatta -->
+  <header class="bg-red-800 text-white shadow-md no-print">
+    <div class="max-w-full mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="bg-white text-red-800 font-black px-2 py-0.5 rounded text-xs tracking-wider">VVF • SEZ. D</span>
+        <h1 class="text-base font-bold tracking-tight">Turnario Sala Operativa</h1>
+        <span id="file-status-pill"
+          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-900/70 text-slate-200 border border-red-600"
+          title="Stato del salvataggio dati">
+          Inizializzazione...
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="tab-turnario" onclick="switchTab('turnario')"
+          class="px-3 py-1 rounded font-semibold text-xs bg-white text-red-800 shadow ring-2 ring-amber-400">
+          Calendario Mensile
+        </button>
+        <button id="tab-dipendenti" onclick="switchTab('dipendenti')"
+          class="px-3 py-1 rounded font-semibold text-xs bg-white text-red-800 shadow hover:bg-red-100">
+          Elenco Dipendenti &amp; Conteggi
+        </button>
+
+        <span class="border-l border-red-600 h-4 mx-0.5"></span>
+
+        <!-- Pulsanti rapidi Apri / Salva visibili in modalità standalone -->
+        <button id="btn-open-file" onclick="apriFileDati()" title="Apri file turnario_dati.json dalla tua cartella"
+          class="hidden px-2.5 py-1 rounded font-semibold text-xs bg-slate-800 hover:bg-slate-700 text-white shadow transition-colors">
+          Apri file
+        </button>
+        <button id="btn-save-file" onclick="salvaFileDati(false)" title="Salva su file turnario_dati.json (Ctrl+S)"
+          class="hidden px-2.5 py-1 rounded font-semibold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow transition-colors">
+          Salva file
+        </button>
+
+        <button onclick="apriModaleGestisciDB()" title="Gestione File Dati, Backup e Ripristino"
+          class="px-3 py-1 rounded font-semibold text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition-colors">
+          Gestisci DB
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra proposta di ricalcolo dopo modifiche manuali -->
+  <div id="banner-ricalcolo" class="no-print border-b px-3 py-1.5 text-xs bg-slate-50 border-slate-200 text-slate-500">
+    <div class="max-w-full mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="banner-ricalcolo-titolo" class="font-bold shrink-0">Ricalcolo:</span>
+        <span id="banner-ricalcolo-testo" class="truncate">nessuna variazione in sospeso.</span>
+      </div>
+      <div id="banner-ricalcolo-azioni" class="flex items-center gap-1.5 shrink-0 invisible">
+        <button onclick="apriModaleRicalcolo()" class="px-2.5 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition-colors">
+          Rivedi e applica
+        </button>
+        <button onclick="ignoraRicalcolo()" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs">
+          Ignora
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEZIONE 1: CALENDARIO MENSILE -->
+  <main id="view-turnario" class="p-2">
+    <div id="titolo-stampa" class="print-only font-bold text-sm mb-1"></div>
+    <!-- Barra controlli mese/anno + selettore puntatore + legenda compatta -->
+    <div class="bg-white px-3 py-1.5 rounded-lg shadow-sm border border-slate-200 mb-2 flex flex-wrap items-center justify-between gap-2 no-print">
+      <div class="flex items-center gap-1.5">
+        <button onclick="cambiaMese(-1)" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 rounded font-bold text-xs">&larr;</button>
+        <select id="select-mese" onchange="caricaTurnario()" class="border border-slate-300 rounded px-2.5 py-1 font-semibold text-xs bg-white">
+          <option value="1">Gennaio</option>
+          <option value="2">Febbraio</option>
+          <option value="3">Marzo</option>
+          <option value="4">Aprile</option>
+          <option value="5">Maggio</option>
+          <option value="6">Giugno</option>
+          <option value="7">Luglio</option>
+          <option value="8">Agosto</option>
+          <option value="9">Settembre</option>
+          <option value="10">Ottobre</option>
+          <option value="11">Novembre</option>
+          <option value="12">Dicembre</option>
+        </select>
+        <input id="input-anno" type="number" value="2027" min="2020" max="2050" onchange="caricaTurnario()"
+          class="border border-slate-300 rounded px-2 py-1 w-20 font-semibold text-xs text-center" />
+        <button onclick="cambiaMese(1)" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 rounded font-bold text-xs">&rarr;</button>
+        <span id="badge-anno-congelato" class="hidden items-center gap-1 px-2 py-1 rounded bg-slate-700 text-white text-[11px] font-bold" title="Anno archiviato: sola lettura. Si sblocca da Gestisci DB.">&#128274; Storico: sola lettura</span>
+
+        <!-- Selettore modalità evidenziazione puntatore -->
+        <div class="flex items-center gap-1 ml-1.5 pl-2 border-l border-slate-300" title="Scegli come evidenziare le celle al passaggio del mouse">
+          <span class="text-[11px] font-semibold text-slate-500">Mirino:</span>
+          <select id="select-highlight-mode" onchange="cambiaModalitaHighlight(this.value)"
+            class="border border-slate-300 rounded px-2 py-1 text-xs font-semibold bg-slate-50 text-slate-700 cursor-pointer">
+            <option value="cross">Riga + Colonna</option>
+            <option value="cell">Solo Cella</option>
+            <option value="none">Disattivato</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Legenda rapida -->
+      <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+        <span class="flex items-center gap-1"><span class="px-1.5 py-0.5 bg-red-600 text-white font-bold rounded text-[10px]">R</span> Salto</span>
+        <span class="flex items-center gap-1"><span class="px-1.5 py-0.5 bg-emerald-600 text-white font-bold rounded text-[10px]">T</span></span>
+        <span class="flex items-center gap-1"><span class="px-1.5 py-0.5 bg-sky-600 text-white font-bold rounded text-[10px]">TN</span> (solo N)</span>
+        <span class="flex items-center gap-1"><span class="px-1.5 py-0.5 bg-purple-600 text-white font-bold rounded text-[10px]">UCL</span></span>
+        <span class="flex items-center gap-1"><span class="px-1.5 py-0.5 bg-amber-500 text-white font-bold rounded text-[10px]">L</span> Licenza</span>
+        <span class="flex items-center gap-1"><span class="px-1.5 py-0.5 bg-slate-500 text-white font-bold rounded text-[10px]">I</span> Indisp.</span>
+        <span class="flex items-center gap-1"><span class="px-1.5 py-0.5 bg-emerald-600 text-white font-bold rounded text-[10px] ring-1 ring-red-500">T*</span> Straord.</span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btn-autocompila" onclick="apriModaleAutocompilaScelta()" title="Autocompila mese o intero anno"
+          class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded transition-colors shadow-xs">
+          Autocompila
+        </button>
+        <button id="btn-svuota" onclick="apriModaleSvuota()" class="px-2.5 py-1 bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 text-xs font-semibold rounded transition-colors">
+          Svuota mese
+        </button>
+        <button onclick="window.print()" class="px-2.5 py-1 bg-slate-800 text-white text-xs font-semibold rounded hover:bg-slate-700">
+          Stampa / PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabella Turnario Fit-to-Screen -->
+    <div class="table-container bg-white rounded-lg shadow border border-slate-300">
+      <table class="border-collapse w-full table-fixed text-xs select-none">
+        <thead id="turnario-head"></thead>
+        <tbody id="turnario-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- MODALE SCELTA AUTOCOMPILA (CON OPZIONE AFFIANCAMENTO NEO-ENTRATI) -->
+  <div id="modal-autocompila-scelta" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-5">
+      <div class="flex items-center gap-2 text-emerald-700 mb-2">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+        <h3 class="font-bold text-base text-slate-900">Autocompila Turni</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-3">Seleziona l'ambito di compilazione automatica (bilanciamento proporzionale alla data di ingresso):</p>
+      <div class="space-y-2 mb-3">
+        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer font-medium text-xs">
+          <input type="radio" name="ambito-ac" value="mese" checked class="text-emerald-700 focus:ring-emerald-600" />
+          <div>
+            <div class="font-bold text-slate-900 text-sm">Mese selezionato</div>
+            <div class="text-slate-500">Compila solo i turni scoperti del mese corrente (da oggi in poi)</div>
+          </div>
+        </label>
+        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer font-medium text-xs">
+          <input type="radio" name="ambito-ac" value="anno" class="text-indigo-700 focus:ring-indigo-600" />
+          <div>
+            <div class="font-bold text-slate-900 text-sm">Intero anno</div>
+            <div class="text-slate-500">Compila i turni scoperti di tutti i mesi dell'anno (da oggi in poi)</div>
+          </div>
+        </label>
+      </div>
+
+      <!-- Vincolo morbido opzionale affiancamento -->
+      <label class="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50/70 border border-amber-200 hover:bg-amber-50 cursor-pointer text-xs mb-4">
+        <input id="chk-affiancamento" type="checkbox" class="mt-0.5 rounded text-amber-600 focus:ring-amber-500" />
+        <div>
+          <div class="font-bold text-amber-950">Affiancamento neo-entrati (ultimi 30 gg)</div>
+          <div class="text-amber-800">Evita di schierare insieme più neo-entrati se ci sono operatori esperti disponibili (max 1 Q e 1 V neo-entrati per turno).</div>
+        </div>
+      </label>
+
+      <div class="flex justify-end gap-2">
+        <button onclick="chiudiModaleAutocompilaScelta()" class="px-4 py-1.5 rounded text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800">Annulla</button>
+        <button onclick="eseguiAutoCompilaScelto()" class="px-4 py-1.5 rounded text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition-colors">Avvia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CONFERMA SVUOTA MESE -->
+  <div id="modal-svuota" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-5">
+      <div class="flex items-center gap-2 text-red-700 mb-2">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+        </svg>
+        <h3 class="font-bold text-base">Svuota mese</h3>
+      </div>
+
+      <p class="text-sm text-slate-600 mb-2">
+        Stai per svuotare il mese di <strong id="modal-svuota-label" class="text-slate-900"></strong>. I salti (R) resteranno invariati.
+      </p>
+
+      <div class="space-y-2 mb-3 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs font-medium">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="radio" name="tipo-svuota" value="solo_turni" checked class="text-red-700 focus:ring-red-600" />
+          <span>Svuota <strong>solo i turni</strong> (mantieni intatte licenze L e indisponibilità I)</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="radio" name="tipo-svuota" value="tutto" class="text-red-700 focus:ring-red-600" />
+          <span>Svuota <strong>tutto</strong> (turni, licenze L e indisponibilità I)</span>
+        </label>
+      </div>
+
+      <label class="block text-xs font-semibold text-slate-700 mb-1">
+        Per confermare, scrivi la parola <span class="font-mono bg-slate-100 text-red-700 px-1.5 py-0.5 rounded border border-slate-300">svuota</span> qui sotto:
+      </label>
+      <input id="input-conferma-svuota" type="text" autocomplete="off" placeholder="svuota"
+        oninput="verificaParolaSvuota()"
+        onkeydown="if(event.key === 'Enter') eseguiSvuotaMese()"
+        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono mb-4 focus:outline-none focus:ring-2 focus:ring-red-600" />
+
+      <div class="flex justify-end gap-2">
+        <button onclick="chiudiModaleSvuota()" class="px-4 py-1.5 rounded text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800">
+          Annulla
+        </button>
+        <button id="btn-conferma-svuota" onclick="eseguiSvuotaMese()" disabled
+          class="px-4 py-1.5 rounded text-sm font-semibold bg-red-700 text-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-red-800 transition-opacity">
+          Conferma e svuota
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE GESTISCI DB (FILE DATI, BACKUP & RIPRISTINO JSON) -->
+  <div id="modal-gestisci-db" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-5 modale-scorrevole">
+      <div class="flex items-center gap-2 text-amber-700 mb-2">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.554 18 12 18s-8.25-1.847-8.25-4.125v-3.75"/></svg>
+        <h3 class="font-bold text-base text-slate-900">Gestione Database (File JSON)</h3>
+      </div>
+
+      <div id="modal-db-mode-info" class="p-2.5 mb-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700"></div>
+
+      <div class="space-y-4">
+        <div class="p-3.5 bg-amber-50/70 border border-amber-200 rounded-lg flex items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-xs uppercase text-amber-900">Esporta Backup (.json)</div>
+            <div class="text-xs text-amber-700">Scarica una copia con data e ora di tutti i dati.</div>
+          </div>
+          <button onclick="scaricaBackupJson()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-lg shadow transition-colors shrink-0">
+            Scarica Backup
+          </button>
+        </div>
+
+        <div id="modal-standalone-file-box" class="hidden p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-xs uppercase text-emerald-900">File Principale (.json)</div>
+            <div class="text-xs text-emerald-800">Apri o salva <span class="font-mono font-bold">turnario_dati.json</span> nella tua cartella.</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="chiudiModaleGestisciDB(); apriFileDati();" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg transition-colors">
+              Apri
+            </button>
+            <button onclick="chiudiModaleGestisciDB(); salvaFileDati(true);" class="px-2.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition-colors">
+              Salva con nome
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
+          <div class="font-bold text-xs uppercase text-slate-700 mb-1">Archivio anni (storico)</div>
+          <div class="text-xs text-slate-500 mb-2">Un anno terminato si può congelare: resta consultabile e stampabile ma non è più modificabile.</div>
+          <div id="lista-anni-archivio" class="space-y-2"></div>
+        </div>
+
+        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
+          <div class="font-bold text-xs uppercase text-slate-700 mb-1">Ripristina da Backup (.json)</div>
+          <div class="text-xs text-slate-500 mb-2.5">Sovrascrive i dati attuali con un file <span class="font-mono">.json</span> precedente (o migrato da SQLite).</div>
+          <input id="input-file-restore" type="file" accept=".json,application/json" onchange="verificaFormRestore()"
+            class="w-full text-xs text-slate-700 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-white hover:file:bg-slate-700 border border-slate-300 rounded p-1 mb-2.5 cursor-pointer" />
+          <label class="block text-[11px] font-semibold text-slate-700 mb-1">
+            Scrivi <span class="font-mono bg-slate-200 text-red-700 px-1 rounded">ripristina</span> per confermare:
+          </label>
+          <input id="input-conferma-restore" type="text" autocomplete="off" placeholder="ripristina" oninput="verificaFormRestore()" onkeydown="if(event.key === 'Enter') eseguiRestoreDB()"
+            class="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs font-mono mb-3 focus:outline-none focus:ring-2 focus:ring-red-600" />
+          <button id="btn-conferma-restore" onclick="eseguiRestoreDB()" disabled
+            class="w-full py-2 rounded text-xs font-semibold bg-red-700 text-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-red-800 transition-opacity">
+            Conferma e Ripristina DB
+          </button>
+        </div>
+      </div>
+
+      <div class="flex justify-end mt-4">
+        <button onclick="chiudiModaleGestisciDB()" class="px-4 py-1.5 rounded text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800">
+          Chiudi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CONFERMA ELIMINA OPERATORE -->
+  <div id="modal-elimina" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-5">
+      <div class="flex items-center gap-2 text-red-700 mb-2">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+        <h3 class="font-bold text-base">Elimina operatore</h3>
+      </div>
+      <p id="modal-elimina-msg" class="text-sm text-slate-600 mb-3"></p>
+      <label class="block text-xs font-semibold text-slate-700 mb-1">
+        Per confermare, scrivi la parola <span class="font-mono bg-slate-100 text-red-700 px-1.5 py-0.5 rounded border border-slate-300">elimina</span> qui sotto:
+      </label>
+      <input id="input-conferma-elimina" type="text" autocomplete="off" placeholder="elimina"
+        oninput="document.getElementById('btn-conferma-elimina').disabled = this.value.trim().toLowerCase() !== 'elimina'"
+        onkeydown="if(event.key === 'Enter') eseguiEliminaDipendente()"
+        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono mb-4 focus:outline-none focus:ring-2 focus:ring-red-600" />
+      <div class="flex justify-end gap-2">
+        <button onclick="chiudiModaleElimina()" class="px-4 py-1.5 rounded text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800">Annulla</button>
+        <button id="btn-conferma-elimina" onclick="eseguiEliminaDipendente()" disabled
+          class="px-4 py-1.5 rounded text-sm font-semibold bg-red-700 text-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-red-800 transition-opacity">
+          Elimina definitivamente
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE NOTIFICA / AVVISO CUSTOM -->
+  <div id="modal-alert" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-sm w-full p-5">
+      <div id="modal-alert-header" class="flex items-center gap-2 text-slate-800 mb-2">
+        <span id="modal-alert-icon"></span>
+        <h3 id="modal-alert-title" class="font-bold text-base">Avviso</h3>
+      </div>
+      <p id="modal-alert-msg" class="text-sm text-slate-600 mb-4"></p>
+      <div class="flex justify-end">
+        <button id="btn-chiudi-alert" onclick="chiudiAlert()"
+          class="px-4 py-1.5 rounded text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white">
+          OK
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE PROPOSTA RICALCOLO -->
+  <div id="modal-ricalcolo" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full p-5">
+      <div class="flex items-center gap-2 text-sky-700 mb-2">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+        <h3 class="font-bold text-base text-slate-900">Ricalcolo programmazione</h3>
+      </div>
+      <p id="modal-ricalcolo-intro" class="text-sm text-slate-600 mb-2"></p>
+      <label class="flex items-center gap-2 text-xs font-semibold text-amber-950 bg-amber-50/70 border border-amber-200 rounded-lg px-2.5 py-1.5 mb-2 cursor-pointer">
+        <input id="chk-affiancamento-ricalcolo" type="checkbox" onchange="cambiaAffiancamentoRicalcolo(this.checked)" class="rounded text-amber-600 focus:ring-amber-500" />
+        <span>Affiancamento neo-entrati (ultimi 30 gg)</span>
+      </label>
+      <div id="modal-ricalcolo-lista" class="ricalcolo-lista border border-slate-200 rounded-lg divide-y divide-slate-200 text-xs mb-4"></div>
+      <div class="flex justify-end gap-2">
+        <button onclick="chiudiModaleRicalcolo()" class="px-4 py-1.5 rounded text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800">Non ora</button>
+        <button id="btn-applica-ricalcolo" onclick="applicaRicalcolo()" class="px-4 py-1.5 rounded text-sm font-semibold bg-sky-600 hover:bg-sky-700 text-white transition-colors">Applica variazioni</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEZIONE 2: ELENCO DIPENDENTI & CONTEGGI -->
+  <main id="view-dipendenti" class="p-4 hidden max-w-elenco mx-auto">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 md:col-span-2">
+        <h2 class="font-bold text-sm uppercase text-slate-500 mb-3">Aggiungi Operatore Sala Operativa</h2>
+        <form onsubmit="aggiungiDipendente(event)" class="flex flex-wrap items-center gap-2">
+          <input id="new-nome" type="text" placeholder="Cognome Nome (es. Rossi Mario)" required
+            class="border border-slate-300 rounded px-3 py-2 text-sm flex-1 min-w-[160px]" />
+          <select id="new-qualifica" onchange="toggleNewRespVisibility()" class="border border-slate-300 rounded px-3 py-2 text-sm font-semibold bg-white">
+            <option value="Q">Qualificato (Q)</option>
+            <option value="V" selected>Vigile (V)</option>
+          </select>
+          <label id="new-resp-wrapper" class="hidden items-center gap-1.5 text-xs font-semibold text-slate-700 bg-amber-50 border border-amber-300 px-2.5 py-2 rounded cursor-pointer">
+            <input id="new-responsabile" type="checkbox" class="rounded text-red-700 focus:ring-red-600" />
+            <span>Resp. Sala</span>
+          </label>
+          <select id="new-salto" class="border border-slate-300 rounded px-3 py-2 text-sm font-semibold bg-white">
+            <option value="D1">Salto D1</option>
+            <option value="D2">Salto D2</option>
+            <option value="D3">Salto D3</option>
+            <option value="D4">Salto D4</option>
+            <option value="D5">Salto D5</option>
+            <option value="D6">Salto D6</option>
+            <option value="D7">Salto D7</option>
+            <option value="D8">Salto D8</option>
+          </select>
+          <div class="flex items-center gap-1 bg-slate-50 border border-slate-300 rounded px-2 py-1" title="Data di ingresso in Sala Operativa">
+            <span class="text-[11px] font-semibold text-slate-500">Ingresso:</span>
+            <input id="new-ingresso" type="date" required class="text-xs font-semibold bg-transparent focus:outline-none" />
+          </div>
+          <button type="submit" class="bg-red-800 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded text-sm">
+            + Aggiungi
+          </button>
+        </form>
+      </div>
+
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+        <h2 class="font-bold text-sm uppercase text-slate-500 mb-3">Periodo Conteggio Turni</h2>
+        <div class="flex gap-2">
+          <select id="stats-mese" onchange="caricaDipendenti()" class="border border-slate-300 rounded px-2 py-2 text-sm flex-1 bg-white">
+            <option value="">Tutto l'anno</option>
+            <option value="1">Gennaio</option>
+            <option value="2">Febbraio</option>
+            <option value="3">Marzo</option>
+            <option value="4">Aprile</option>
+            <option value="5">Maggio</option>
+            <option value="6">Giugno</option>
+            <option value="7">Luglio</option>
+            <option value="8">Agosto</option>
+            <option value="9">Settembre</option>
+            <option value="10">Ottobre</option>
+            <option value="11">Novembre</option>
+            <option value="12">Dicembre</option>
+          </select>
+          <input id="stats-anno" type="number" value="2027" onchange="caricaDipendenti()"
+            class="border border-slate-300 rounded px-2 py-2 text-sm w-20 text-center font-semibold" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Legenda rapida badge conteggi -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs text-slate-600">
+      <span>* I semafori (<strong>Min/Max</strong>) sono calcolati <strong>proporzionalmente</strong> ai giorni di permanenza in Sala Operativa dalla data di ingresso.</span>
+      <div class="flex items-center gap-3">
+        <span class="flex items-center gap-1"><span class="px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800 border border-emerald-400">Max</span> Ritmo più alto</span>
+        <span class="flex items-center gap-1"><span class="px-2 py-0.5 rounded font-bold bg-red-100 text-red-800 border border-red-400">Min</span> Ritmo più basso</span>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm border border-slate-200 overflow-x-auto">
+      <table class="w-full text-sm text-left border-collapse">
+        <thead class="bg-slate-800 text-white text-xs uppercase">
+          <tr>
+            <th class="px-4 py-3">Dipendente</th>
+            <th class="px-4 py-3 text-center">Qualifica</th>
+            <th class="px-4 py-3 text-center">Ruolo</th>
+            <th class="px-4 py-3 text-center">Salto</th>
+            <th class="px-4 py-3 text-center">Ingresso Sala</th>
+            <th class="px-4 py-3 text-center">Totale Turni</th>
+            <th class="px-4 py-3 text-center">T</th>
+            <th class="px-4 py-3 text-center">TN</th>
+            <th class="px-4 py-3 text-center">UCL</th>
+            <th class="px-4 py-3 text-right">Stato</th>
+          </tr>
+        </thead>
+        <tbody id="dipendenti-body" class="divide-y divide-slate-200"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. MOTORE DI CALCOLO E DATABASE IN MEMORIA (PORTING 1:1 DI app/main.py)
+    // =========================================================================
+    const SEQUENZA_32 = [
+      "C1", "D1", "A2", "B2", "C2", "D2", "A3", "B3",
+      "C3", "D3", "A4", "B4", "C4", "D4", "A5", "B5",
+      "C5", "D5", "A6", "B6", "C6", "D6", "A7", "B7",
+      "C7", "D7", "A8", "B8", "C8", "D8", "A1", "B1"
+    ];
+    const ANCHOR_UTC = Date.UTC(2027, 0, 1);
+    const MS_PER_DAY = 86400000;
+    const SOGLIA_AFFIANCAMENTO_GIORNI = 30; // giorni dall'ingresso in cui un operatore è "neo-entrato"
+    const MAX_NEO_Q = 1; // massimo qualificati neo-entrati per turno (con affiancamento attivo)
+    const MAX_NEO_V = 1; // massimo vigili neo-entrati per turno (con affiancamento attivo)
+    const SALTI_VALIDI = new Set(["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"]);
+    const MANSIONI_VALIDE = new Set(["T", "TN", "UCL", "L", "I"]);
+    // L = Licenza, I = Indisponibile (in servizio ma non in Sala Operativa): non sono turni
+    const TURNI_LAVORATIVI = new Set(["T", "TN", "UCL"]);
+    const CACHE_KEY = "turnario_so_desktop_cache_v1";
+
+    function isValidIsoDate(val) {
+      if (typeof val !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+      const [y, m, d] = val.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+    }
+
+    function isoToUtc(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function utcToIso(utcMs) {
+      const dt = new Date(utcMs);
+      const y = String(dt.getUTCFullYear()).padStart(4, "0");
+      const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(dt.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDataIngressoUtc(val) {
+      if (!isValidIsoDate(val)) return Date.UTC(2026, 0, 1);
+      return isoToUtc(val);
+    }
+
+    function daysInMonth(anno, mese) {
+      return new Date(Date.UTC(anno, mese, 0)).getUTCDate();
+    }
+
+    function diffDaysUtc(utcA, utcB) {
+      return Math.round((utcA - utcB) / MS_PER_DAY);
+    }
+
+    function mod32(n) {
+      return ((n % 32) + 32) % 32;
+    }
+
+    function calcolaTurnoGiornoUtc(utcMs) {
+      const deltaD = diffDaysUtc(utcMs, ANCHOR_UTC);
+      const diurno = SEQUENZA_32[mod32(deltaD)];
+      const notturno = SEQUENZA_32[mod32(deltaD - 1)];
+
+      let turno_sez_d = null;
+      let tipo_sez_d = null;
+      if (diurno.startsWith("D")) {
+        turno_sez_d = diurno;
+        tipo_sez_d = "D";
+      } else if (notturno.startsWith("D")) {
+        turno_sez_d = notturno;
+        tipo_sez_d = "N";
+      }
+
+      const dt = new Date(utcMs);
+      return {
+        data: utcToIso(utcMs),
+        giorno: dt.getUTCDate(),
+        diurno,
+        notturno,
+        turno_sez_d,
+        tipo_sez_d
+      };
+    }
+
+    function calcolaTurnoGiornoIso(iso) {
+      return calcolaTurnoGiornoUtc(isoToUtc(iso));
+    }
+
+    function creaDatabaseVuoto() {
+      return {
+        version: 1,
+        updated_at: new Date().toISOString(),
+        next_dipendente_id: 1,
+        dipendenti: [],
+        assegnazioni: {},
+        // Chiavi "id_data" dei turni inseriti dall'autocompilazione (ricalcolabili).
+        // Tutto ciò che non è qui è considerato manuale e non viene mai toccato.
+        assegnazioni_auto: {},
+        // Anni archiviati in sola lettura (storico): nessuna modifica possibile
+        anni_congelati: []
+      };
+    }
+
+    // --- ANNI CONGELATI (STORICO) ---
+    function annoCongelato(anno) {
+      return (db.anni_congelati || []).includes(Number(anno));
+    }
+    function dataCongelata(iso) {
+      return annoCongelato(Number(String(iso).slice(0, 4)));
+    }
+    function erroreAnnoCongelato(anno) {
+      return new Error(`L'anno ${anno} è congelato (storico in sola lettura): non può essere modificato.`);
+    }
+
+    function normalizzaDatabase(raw) {
+      if (!raw || typeof raw !== "object") {
+        throw new Error("Il file JSON non contiene un oggetto valido.");
+      }
+      if (!Array.isArray(raw.dipendenti)) {
+        throw new Error("Struttura non valida: manca l'elenco 'dipendenti'.");
+      }
+      if (raw.assegnazioni !== undefined && typeof raw.assegnazioni !== "object") {
+        throw new Error("Struttura non valida: 'assegnazioni' non valido.");
+      }
+
+      const dbNorm = creaDatabaseVuoto();
+      const idSet = new Set();
+      const nomiSet = new Set();
+      let maxId = 0;
+
+      for (const d of raw.dipendenti) {
+        if (!d || typeof d !== "object") continue;
+        const id = Number(d.id);
+        const nome = String(d.nome || "").trim();
+        if (!Number.isInteger(id) || id <= 0 || !nome || idSet.has(id) || nomiSet.has(nome)) continue;
+        const salto = SALTI_VALIDI.has(d.salto) ? d.salto : "D1";
+        const qualifica = d.qualifica === "Q" ? "Q" : "V";
+        const responsabile = (qualifica === "Q" && Boolean(d.responsabile)) ? 1 : 0;
+        const attivo = d.attivo === undefined ? 1 : (d.attivo ? 1 : 0);
+        const data_ingresso = isValidIsoDate(d.data_ingresso) ? d.data_ingresso : "2026-01-01";
+        // eliminato = tolto dall'elenco ma conservato perché presente in anni congelati
+        const eliminato = d.eliminato ? 1 : 0;
+
+        idSet.add(id);
+        nomiSet.add(nome);
+        if (id > maxId) maxId = id;
+        dbNorm.dipendenti.push({ id, nome, salto, qualifica, responsabile, attivo: eliminato ? 0 : attivo, data_ingresso, eliminato });
+      }
+
+      const rawAss = raw.assegnazioni || {};
+      const entries = [];
+      if (Array.isArray(rawAss)) {
+        for (const item of rawAss) {
+          if (item && typeof item === "object") {
+            entries.push([`${item.dipendente_id}_${item.data}`, item.mansione]);
+          }
+        }
+      } else {
+        for (const [k, v] of Object.entries(rawAss)) {
+          entries.push([k, v]);
+        }
+      }
+
+      for (const [key, rawMansione] of entries) {
+        const sep = key.indexOf("_");
+        if (sep === -1) continue;
+        const did = Number(key.slice(0, sep));
+        const dtStr = key.slice(sep + 1);
+        if (!idSet.has(did) || !isValidIsoDate(dtStr)) continue;
+        let mansione = String(rawMansione || "");
+        if (!MANSIONI_VALIDE.has(mansione)) continue;
+        // Coerenza come in init_db(): TN solo su notturni N
+        if (mansione === "TN") {
+          const info = calcolaTurnoGiornoIso(dtStr);
+          if (info.tipo_sez_d !== "N") mansione = "T";
+        }
+        dbNorm.assegnazioni[`${did}_${dtStr}`] = mansione;
+      }
+
+      // Provenienza dei turni (automatici vs manuali)
+      if (raw.assegnazioni_auto && typeof raw.assegnazioni_auto === "object") {
+        for (const key of Object.keys(raw.assegnazioni_auto)) {
+          if (raw.assegnazioni_auto[key] && TURNI_LAVORATIVI.has(dbNorm.assegnazioni[key])) {
+            dbNorm.assegnazioni_auto[key] = 1;
+          }
+        }
+      }
+      // File creato con una versione precedente (senza 'assegnazioni_auto'): per prudenza
+      // tutti i turni esistenti sono considerati manuali e non vengono ricalcolati.
+      // Diventano ricalcolabili quelli generati da ora in poi con "Autocompila".
+
+      if (Array.isArray(raw.anni_congelati)) {
+        dbNorm.anni_congelati = [...new Set(raw.anni_congelati.map(Number).filter(a => Number.isInteger(a) && a > 1900))].sort();
+      }
+
+      dbNorm.next_dipendente_id = Math.max(Number(raw.next_dipendente_id) || 1, maxId + 1);
+      dbNorm.updated_at = typeof raw.updated_at === "string" ? raw.updated_at : new Date().toISOString();
+      return dbNorm;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function compareAscii(a, b) {
+      return a < b ? -1 : (a > b ? 1 : 0);
+    }
+
+    function round6(v) {
+      return Math.round(v * 1e6) / 1e6;
+    }
+
+    function compareTuples(a, b) {
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] < b[i]) return -1;
+        if (a[i] > b[i]) return 1;
+      }
+      return 0;
+    }
+
+    // --- Operazioni logiche equivalenti agli endpoint FastAPI ---
+    let db = creaDatabaseVuoto();
+
+    function dbGetTurnarioMensile(anno, mese) {
+      if (!(mese >= 1 && mese <= 12)) throw new Error("Mese non valido");
+      const numGiorni = daysInMonth(anno, mese);
+      const giorniInfo = [];
+      for (let g = 1; g <= numGiorni; g++) {
+        giorniInfo.push(calcolaTurnoGiornoUtc(Date.UTC(anno, mese - 1, g)));
+      }
+
+      const inizioAnnoUtc = Date.UTC(anno, 0, 1);
+      const inizioAnnoStr = utcToIso(inizioAnnoUtc);
+      const fineMeseUtc = Date.UTC(anno, mese - 1, numGiorni);
+      const dataInizio = `${String(anno).padStart(4, "0")}-${String(mese).padStart(2, "0")}-01`;
+      const dataFine = utcToIso(fineMeseUtc);
+
+      // Attivi + chi, pur disattivato o eliminato, ha voci in questo mese (storico)
+      const conVociNelMese = new Set();
+      for (const key of Object.keys(db.assegnazioni)) {
+        const dt = key.slice(key.indexOf("_") + 1);
+        if (dt >= dataInizio && dt <= dataFine) conVociNelMese.add(Number(key.slice(0, key.indexOf("_"))));
+      }
+      const dipendenti = db.dipendenti
+        .filter(d => d.attivo === 1 || conVociNelMese.has(d.id))
+        .map(d => ({ ...d }))
+        .sort((a, b) => {
+          const c0 = b.attivo - a.attivo;
+          if (c0 !== 0) return c0;
+          const c1 = compareAscii(a.qualifica, b.qualifica);
+          if (c1 !== 0) return c1;
+          const c2 = b.responsabile - a.responsabile;
+          if (c2 !== 0) return c2;
+          return compareAscii(a.nome, b.nome);
+        });
+
+      const assegnazioniMap = {};
+      const tnAnnualiMap = {};
+      const totAnnualiMap = {};
+
+      for (const [key, mansione] of Object.entries(db.assegnazioni)) {
+        const sep = key.indexOf("_");
+        const didStr = key.slice(0, sep);
+        const dtStr = key.slice(sep + 1);
+
+        if (dtStr >= dataInizio && dtStr <= dataFine) {
+          assegnazioniMap[key] = mansione;
+        }
+        if (dtStr >= inizioAnnoStr && dtStr <= dataFine) {
+          if (mansione === "T" || mansione === "TN" || mansione === "UCL") {
+            totAnnualiMap[didStr] = (totAnnualiMap[didStr] || 0) + 1;
+          }
+          if (mansione === "TN") {
+            tnAnnualiMap[didStr] = (tnAnnualiMap[didStr] || 0) + 1;
+          }
+        }
+      }
+
+      const permanenzaGiorniMap = {};
+      for (const d of dipendenti) {
+        const dtIngUtc = parseDataIngressoUtc(d.data_ingresso);
+        const startEff = Math.max(inizioAnnoUtc, dtIngUtc);
+        if (fineMeseUtc < startEff) {
+          permanenzaGiorniMap[String(d.id)] = 0;
+        } else {
+          permanenzaGiorniMap[String(d.id)] = diffDaysUtc(fineMeseUtc, startEff) + 1;
+        }
+      }
+
+      return {
+        anno,
+        mese,
+        giorni: giorniInfo,
+        dipendenti,
+        assegnazioni: assegnazioniMap,
+        tn_annuali: tnAnnualiMap,
+        tot_annuali: totAnnualiMap,
+        permanenza_giorni: permanenzaGiorniMap,
+        congelato: annoCongelato(anno)
+      };
+    }
+
+    // opzioni (usate dal ricalcolo):
+    //   meseDa / meseA : intervallo di mesi da elaborare (se mese è null)
+    //   dataMinima     : "YYYY-MM-DD", i giorni precedenti non vengono toccati
+    //   esclusioni     : Set di chiavi "id_data" da non assegnare (posti svuotati a mano)
+    function dbAutoCompilaPeriodo(anno, mese = null, affiancamento = false, opzioni = {}) {
+      const dataMinima = opzioni.dataMinima || null;
+      const esclusioni = opzioni.esclusioni || new Set();
+      const dipendenti = db.dipendenti
+        .filter(d => d.attivo === 1)
+        .map(d => ({
+          ...d,
+          dt_ingresso_utc: parseDataIngressoUtc(d.data_ingresso)
+        }));
+      if (dipendenti.length === 0) return 0;
+
+      const dipById = new Map(dipendenti.map(d => [d.id, d]));
+
+      let mesiDaElaborare;
+      if (mese) {
+        mesiDaElaborare = [mese];
+      } else {
+        const da = opzioni.meseDa || 1;
+        const a = opzioni.meseA || 12;
+        mesiDaElaborare = [];
+        for (let m = da; m <= a; m++) mesiDaElaborare.push(m);
+      }
+      if (mesiDaElaborare.length === 0) return 0;
+      const primoMese = mesiDaElaborare[0];
+      const ultimoMese = mesiDaElaborare[mesiDaElaborare.length - 1];
+      const ultimoGiornoPeriodo = daysInMonth(anno, ultimoMese);
+
+      const inizioAnnoUtc = Date.UTC(anno, 0, 1);
+      const inizioAnnoStr = utcToIso(inizioAnnoUtc);
+      const finePeriodoStr = `${String(anno).padStart(4, "0")}-${String(ultimoMese).padStart(2, "0")}-${String(ultimoGiornoPeriodo).padStart(2, "0")}`;
+
+      const inizioPeriodoStr = `${String(anno).padStart(4, "0")}-${String(primoMese).padStart(2, "0")}-01`;
+
+      // Turni a cavallo del periodo: un diurno (D) e la sua notte (N) formano un unico
+      // turno anche se cadono in mesi (o anni) diversi, quindi il periodo si allarga
+      // di un giorno per non spezzarli.
+      const infoInizio = calcolaTurnoGiornoIso(inizioPeriodoStr);
+      const infoPrima = calcolaTurnoGiornoUtc(isoToUtc(inizioPeriodoStr) - MS_PER_DAY);
+      const estensionePrima = (infoInizio.tipo_sez_d === "N" && infoPrima.tipo_sez_d === "D" &&
+        infoPrima.turno_sez_d === infoInizio.turno_sez_d) ? infoPrima.data : null;
+      const infoFine = calcolaTurnoGiornoIso(finePeriodoStr);
+      const infoDopo = calcolaTurnoGiornoUtc(isoToUtc(finePeriodoStr) + MS_PER_DAY);
+      const estensioneDopo = (infoFine.tipo_sez_d === "D" && infoDopo.tipo_sez_d === "N" &&
+        infoDopo.turno_sez_d === infoFine.turno_sez_d) ? infoDopo.data : null;
+      const caricaDa = estensionePrima && estensionePrima < inizioAnnoStr ? estensionePrima : inizioAnnoStr;
+      const caricaA = estensioneDopo || finePeriodoStr;
+
+      const assegnazioni = new Map();
+      for (const [key, mansione] of Object.entries(db.assegnazioni)) {
+        const sep = key.indexOf("_");
+        const dtStr = key.slice(sep + 1);
+        if (dtStr >= caricaDa && dtStr <= caricaA) {
+          assegnazioni.set(key, mansione);
+        }
+      }
+
+      const conteggioTN = new Map(dipendenti.map(d => [d.id, 0]));
+      const conteggioTot = new Map(dipendenti.map(d => [d.id, 0]));
+
+      // Turni già presenti DENTRO il periodo (manuali o non ricalcolati): vengono
+      // conteggiati man mano che l'elaborazione arriva alla loro data, così il
+      // bilanciamento tiene conto anche delle modifiche fatte a mano.
+      const esistentiNelPeriodo = [];
+      const ultimoTurno = new Map(dipendenti.map(d => [d.id, ""])); // data dell'ultimo turno lavorato
+      function segnaUltimo(did, dStr) {
+        if (ultimoTurno.has(did) && dStr > ultimoTurno.get(did)) ultimoTurno.set(did, dStr);
+      }
+      function conta(did, mansione, dStr) {
+        if (!conteggioTot.has(did)) return;
+        if (TURNI_LAVORATIVI.has(mansione) && dStr) segnaUltimo(did, dStr);
+        if (mansione === "T" || mansione === "TN" || mansione === "UCL") {
+          conteggioTot.set(did, conteggioTot.get(did) + 1);
+        }
+        if (mansione === "TN") {
+          conteggioTN.set(did, conteggioTN.get(did) + 1);
+        }
+      }
+
+      for (const [key, mansione] of assegnazioni.entries()) {
+        const sep = key.indexOf("_");
+        const did = Number(key.slice(0, sep));
+        const dStr = key.slice(sep + 1);
+        if (dStr < inizioPeriodoStr) {
+          if (dStr >= inizioAnnoStr) conta(did, mansione, dStr); // l'anno precedente non conta
+        } else {
+          esistentiNelPeriodo.push([dStr, did, mansione]);
+        }
+      }
+      esistentiNelPeriodo.sort((a, b) => compareAscii(a[0], b[0]));
+      let idxEsistenti = 0;
+      function contaEsistentiFinoA(dStr) {
+        while (idxEsistenti < esistentiNelPeriodo.length && esistentiNelPeriodo[idxEsistenti][0] <= dStr) {
+          const [dEs, did, mansione] = esistentiNelPeriodo[idxEsistenti];
+          conta(did, mansione, dEs);
+          idxEsistenti++;
+        }
+      }
+
+      const giorniPeriodo = [];
+      if (estensionePrima) giorniPeriodo.push(infoPrima);
+      for (const m of mesiDaElaborare) {
+        const numG = daysInMonth(anno, m);
+        for (let g = 1; g <= numG; g++) {
+          const info = calcolaTurnoGiornoUtc(Date.UTC(anno, m - 1, g));
+          if (info.turno_sez_d) giorniPeriodo.push(info);
+        }
+      }
+      if (estensioneDopo) giorniPeriodo.push(infoDopo);
+
+      // Si tengono i giorni da dataMinima in poi; un diurno già passato resta solo
+      // come riferimento se la sua notte è da compilare (chi era di diurno prosegue la notte).
+      const giorniSezD = giorniPeriodo.filter((info, idx) => {
+        if (!dataMinima || info.data >= dataMinima) return true;
+        const nxt = giorniPeriodo[idx + 1];
+        return info.tipo_sez_d === "D" && nxt && nxt.tipo_sez_d === "N" &&
+          nxt.turno_sez_d === info.turno_sez_d && nxt.data >= dataMinima &&
+          diffDaysUtc(isoToUtc(nxt.data), isoToUtc(info.data)) === 1;
+      });
+
+      const blocchi = [];
+      let i = 0;
+      while (i < giorniSezD.length) {
+        const curr = giorniSezD[i];
+        if (i + 1 < giorniSezD.length) {
+          const nxt = giorniSezD[i + 1];
+          const dCurr = isoToUtc(curr.data);
+          const dNxt = isoToUtc(nxt.data);
+          if (
+            curr.turno_sez_d === nxt.turno_sez_d &&
+            curr.tipo_sez_d === "D" &&
+            nxt.tipo_sez_d === "N" &&
+            diffDaysUtc(dNxt, dCurr) === 1
+          ) {
+            blocchi.push([curr, nxt]);
+            i += 2;
+            continue;
+          }
+        }
+        blocchi.push([curr]);
+        i += 1;
+      }
+
+      const nuoveAssegnazioni = [];
+
+      function registra(did, dt, mansione) {
+        const key = `${did}_${dt}`;
+        if (dataMinima && dt < dataMinima) return; // mai scrivere nel passato
+        if (dataCongelata(dt)) return;               // né in un anno congelato
+        if (!assegnazioni.has(key)) {
+          assegnazioni.set(key, mansione);
+          nuoveAssegnazioni.push([key, mansione]);
+          if (TURNI_LAVORATIVI.has(mansione)) segnaUltimo(did, dt);
+          conteggioTot.set(did, conteggioTot.get(did) + 1);
+          if (mansione === "TN") {
+            conteggioTN.set(did, conteggioTN.get(did) + 1);
+          }
+        }
+      }
+
+      function giorniPermanenzaAnno(dipObj, rifUtc) {
+        const startEff = Math.max(inizioAnnoUtc, dipObj.dt_ingresso_utc);
+        return Math.max(1, diffDaysUtc(rifUtc, startEff) + 1);
+      }
+
+      function eNeoEntrato(dipObj, rifUtc) {
+        return diffDaysUtc(rifUtc, dipObj.dt_ingresso_utc) < SOGLIA_AFFIANCAMENTO_GIORNI;
+      }
+
+      function rateTN(dipObj, rifUtc) {
+        return conteggioTN.get(dipObj.id) / giorniPermanenzaAnno(dipObj, rifUtc);
+      }
+
+      function rateTot(dipObj, rifUtc) {
+        return conteggioTot.get(dipObj.id) / giorniPermanenzaAnno(dipObj, rifUtc);
+      }
+
+      function filtraPerAffiancamento(candidati, giaSceltiIds, postiTarget, maxNeoConsentiti, rifUtc) {
+        if (!affiancamento || candidati.length === 0) return candidati;
+        let neoAttuali = 0;
+        for (const did of giaSceltiIds) {
+          const dObj = dipById.get(did);
+          if (dObj && eNeoEntrato(dObj, rifUtc)) neoAttuali++;
+        }
+        const postiRimanenti = postiTarget - giaSceltiIds.length;
+        if (neoAttuali >= maxNeoConsentiti || (neoAttuali + postiRimanenti > maxNeoConsentiti && neoAttuali >= maxNeoConsentiti)) {
+          const esperti = candidati.filter(c => !eNeoEntrato(c, rifUtc));
+          if (esperti.length > 0) return esperti;
+        }
+        return candidati;
+      }
+
+      // Occasioni ancora disponibili nel periodo per un operatore dopo il turno idx
+      // (turni non di salto, dopo l'ingresso, senza L/I o altre voci già presenti).
+      // A parità di conteggi ha la precedenza chi ne ha meno: così chi ha il salto
+      // verso la fine del periodo non resta indietro.
+      const cacheOccasioni = new Map();
+      function occasioniRimanenti(dipObj, idx, soloNotti) {
+        const ck = `${dipObj.id}_${idx}_${soloNotti ? 1 : 0}`;
+        if (cacheOccasioni.has(ck)) return cacheOccasioni.get(ck);
+        let n = 0;
+        for (let j = idx + 1; j < blocchi.length; j++) {
+          const b = blocchi[j];
+          if (b[0].turno_sez_d === dipObj.salto) continue;
+          if (soloNotti && !b.some(x => x.tipo_sez_d === "N")) continue;
+          let libero = true;
+          for (const x of b) {
+            if (isoToUtc(x.data) < dipObj.dt_ingresso_utc || assegnazioni.has(`${dipObj.id}_${x.data}`)) { libero = false; break; }
+          }
+          if (libero) n++;
+        }
+        cacheOccasioni.set(ck, n);
+        return n;
+      }
+
+      for (let bi = 0; bi < blocchi.length; bi++) {
+        const blocco = blocchi[bi];
+        const occN = (d) => occasioniRimanenti(d, bi, true);
+        const occT = (d) => occasioniRimanenti(d, bi, false);
+        // a parità di tutto: prima chi non è di turno da più tempo (poi l'id, solo per stabilità)
+        const ultimo = (d) => ultimoTurno.get(d.id) || "";
+        const codiceTurno = blocco[0].turno_sez_d;
+        const dateBlocco = blocco.map(b => b.data);
+        const rifDateBlocco = isoToUtc(blocco[blocco.length - 1].data);
+        const bloccoHaNotte = blocco.some(b => b.tipo_sez_d === "N");
+        contaEsistentiFinoA(blocco[blocco.length - 1].data);
+
+        // --- FASE 1: Copertura con continuità sull'intero blocco (D + N) ---
+        const giaQT = new Set();
+        const giaQTN = new Set();
+        const giaVT = new Set();
+        const giaVTN = new Set();
+
+        for (const d of dipendenti) {
+          const did = d.id;
+          const mansioniDip = dateBlocco.map(dt => assegnazioni.get(`${did}_${dt}`));
+          if (mansioniDip.some(m => m === "T" || m === "TN" || m === "UCL")) {
+            const isTN = mansioniDip.some(m => m === "TN");
+            if (d.qualifica === "Q") {
+              (isTN ? giaQTN : giaQT).add(did);
+            } else {
+              (isTN ? giaVTN : giaVT).add(did);
+            }
+          }
+        }
+
+        const giaAssegnatiBlocco = new Set([...giaQT, ...giaQTN, ...giaVT, ...giaVTN]);
+
+        function liberoInteroBlocco(dipObj) {
+          if (dipObj.salto === codiceTurno) return false;
+          for (const dt of dateBlocco) {
+            if (isoToUtc(dt) < dipObj.dt_ingresso_utc) return false;
+            if (assegnazioni.has(`${dipObj.id}_${dt}`)) return false;
+            if (esclusioni.has(`${dipObj.id}_${dt}`)) return false;
+          }
+          return true;
+        }
+
+        let dispQ = dipendenti.filter(d => d.qualifica === "Q" && !giaAssegnatiBlocco.has(d.id) && liberoInteroBlocco(d));
+        let dispV = dipendenti.filter(d => d.qualifica === "V" && !giaAssegnatiBlocco.has(d.id) && liberoInteroBlocco(d));
+
+        const sceltiQTN = [...giaQTN];
+        const sceltiQT = [...giaQT];
+
+        if (bloccoHaNotte && sceltiQTN.length < 1 && dispQ.length > 0) {
+          const poolQ = filtraPerAffiancamento(dispQ, [...sceltiQTN, ...sceltiQT], 2, MAX_NEO_Q, rifDateBlocco);
+          const candidati = [...poolQ].sort((a, b) => compareTuples(
+            [round6(rateTN(a, rifDateBlocco)), occN(a), a.responsabile ? 0 : 1, round6(rateTot(a, rifDateBlocco)), ultimo(a), a.id],
+            [round6(rateTN(b, rifDateBlocco)), occN(b), b.responsabile ? 0 : 1, round6(rateTot(b, rifDateBlocco)), ultimo(b), b.id]
+          ));
+          const scelto = candidati[0];
+          sceltiQTN.push(scelto.id);
+          dispQ = dispQ.filter(x => x.id !== scelto.id);
+        }
+
+        while (sceltiQTN.length + sceltiQT.length < 2 && dispQ.length > 0) {
+          const poolQ = filtraPerAffiancamento(dispQ, [...sceltiQTN, ...sceltiQT], 2, MAX_NEO_Q, rifDateBlocco);
+          const candidati = [...poolQ].sort((a, b) => compareTuples(
+            [a.responsabile ? 0 : 1, round6(rateTot(a, rifDateBlocco)), occT(a), round6(rateTN(a, rifDateBlocco)), ultimo(a), a.id],
+            [b.responsabile ? 0 : 1, round6(rateTot(b, rifDateBlocco)), occT(b), round6(rateTN(b, rifDateBlocco)), ultimo(b), b.id]
+          ));
+          const scelto = candidati[0];
+          sceltiQT.push(scelto.id);
+          dispQ = dispQ.filter(x => x.id !== scelto.id);
+        }
+
+        const sceltiVTN = [...giaVTN];
+        const sceltiVT = [...giaVT];
+
+        if (bloccoHaNotte && sceltiVTN.length < 1 && dispV.length > 0) {
+          const poolV = filtraPerAffiancamento(dispV, [...sceltiVTN, ...sceltiVT], 4, MAX_NEO_V, rifDateBlocco);
+          const candidati = [...poolV].sort((a, b) => compareTuples(
+            [round6(rateTN(a, rifDateBlocco)), occN(a), round6(rateTot(a, rifDateBlocco)), ultimo(a), a.id],
+            [round6(rateTN(b, rifDateBlocco)), occN(b), round6(rateTot(b, rifDateBlocco)), ultimo(b), b.id]
+          ));
+          const scelto = candidati[0];
+          sceltiVTN.push(scelto.id);
+          dispV = dispV.filter(x => x.id !== scelto.id);
+        }
+
+        while (sceltiVTN.length + sceltiVT.length < 4 && dispV.length > 0) {
+          const poolV = filtraPerAffiancamento(dispV, [...sceltiVTN, ...sceltiVT], 4, MAX_NEO_V, rifDateBlocco);
+          const candidati = [...poolV].sort((a, b) => compareTuples(
+            [round6(rateTot(a, rifDateBlocco)), occT(a), round6(rateTN(a, rifDateBlocco)), ultimo(a), a.id],
+            [round6(rateTot(b, rifDateBlocco)), occT(b), round6(rateTN(b, rifDateBlocco)), ultimo(b), b.id]
+          ));
+          const scelto = candidati[0];
+          sceltiVT.push(scelto.id);
+          dispV = dispV.filter(x => x.id !== scelto.id);
+        }
+
+        for (const bInfo of blocco) {
+          const dt = bInfo.data;
+          const isNotte = bInfo.tipo_sez_d === "N";
+          for (const did of [...sceltiQTN, ...sceltiVTN]) {
+            registra(did, dt, isNotte ? "TN" : "T");
+          }
+          for (const did of [...sceltiQT, ...sceltiVT]) {
+            registra(did, dt, "T");
+          }
+        }
+
+        // --- FASE 2 (Fallback): Copertura singolo giorno ---
+        for (const bInfo of blocco) {
+          const dt = bInfo.data;
+          const dtUtc = isoToUtc(dt);
+          const isNotte = bInfo.tipo_sez_d === "N";
+          if (dataMinima && dt < dataMinima) continue; // giorno passato: solo riferimento
+
+          const qPresenti = dipendenti.filter(d => d.qualifica === "Q" && TURNI_LAVORATIVI.has(assegnazioni.get(`${d.id}_${dt}`)));
+          const vPresenti = dipendenti.filter(d => d.qualifica === "V" && TURNI_LAVORATIVI.has(assegnazioni.get(`${d.id}_${dt}`)));
+
+          let hasQTN = qPresenti.some(d => assegnazioni.get(`${d.id}_${dt}`) === "TN");
+          let hasVTN = vPresenti.some(d => assegnazioni.get(`${d.id}_${dt}`) === "TN");
+
+          let dispQGiorno = dipendenti.filter(d =>
+            d.qualifica === "Q" &&
+            d.salto !== codiceTurno &&
+            dtUtc >= d.dt_ingresso_utc &&
+            !assegnazioni.has(`${d.id}_${dt}`) &&
+            !esclusioni.has(`${d.id}_${dt}`)
+          );
+          let dispVGiorno = dipendenti.filter(d =>
+            d.qualifica === "V" &&
+            d.salto !== codiceTurno &&
+            dtUtc >= d.dt_ingresso_utc &&
+            !assegnazioni.has(`${d.id}_${dt}`) &&
+            !esclusioni.has(`${d.id}_${dt}`)
+          );
+
+          while (qPresenti.length < 2 && dispQGiorno.length > 0) {
+            const poolQ = filtraPerAffiancamento(dispQGiorno, qPresenti.map(x => x.id), 2, MAX_NEO_Q, dtUtc);
+            let scelto;
+            if (isNotte && !hasQTN) {
+              const candidati = [...poolQ].sort((a, b) => compareTuples(
+                [round6(rateTN(a, dtUtc)), occN(a), a.responsabile ? 0 : 1, round6(rateTot(a, dtUtc)), ultimo(a), a.id],
+                [round6(rateTN(b, dtUtc)), occN(b), b.responsabile ? 0 : 1, round6(rateTot(b, dtUtc)), ultimo(b), b.id]
+              ));
+              scelto = candidati[0];
+              registra(scelto.id, dt, "TN");
+              hasQTN = true;
+            } else {
+              const candidati = [...poolQ].sort((a, b) => compareTuples(
+                [a.responsabile ? 0 : 1, round6(rateTot(a, dtUtc)), occT(a), round6(rateTN(a, dtUtc)), ultimo(a), a.id],
+                [b.responsabile ? 0 : 1, round6(rateTot(b, dtUtc)), occT(b), round6(rateTN(b, dtUtc)), ultimo(b), b.id]
+              ));
+              scelto = candidati[0];
+              registra(scelto.id, dt, "T");
+            }
+            qPresenti.push(scelto);
+            dispQGiorno = dispQGiorno.filter(x => x.id !== scelto.id);
+          }
+
+          while (vPresenti.length < 4 && dispVGiorno.length > 0) {
+            const poolV = filtraPerAffiancamento(dispVGiorno, vPresenti.map(x => x.id), 4, MAX_NEO_V, dtUtc);
+            let scelto;
+            if (isNotte && !hasVTN) {
+              const candidati = [...poolV].sort((a, b) => compareTuples(
+                [round6(rateTN(a, dtUtc)), occN(a), round6(rateTot(a, dtUtc)), ultimo(a), a.id],
+                [round6(rateTN(b, dtUtc)), occN(b), round6(rateTot(b, dtUtc)), ultimo(b), b.id]
+              ));
+              scelto = candidati[0];
+              registra(scelto.id, dt, "TN");
+              hasVTN = true;
+            } else {
+              const candidati = [...poolV].sort((a, b) => compareTuples(
+                [round6(rateTot(a, dtUtc)), occT(a), round6(rateTN(a, dtUtc)), ultimo(a), a.id],
+                [round6(rateTot(b, dtUtc)), occT(b), round6(rateTN(b, dtUtc)), ultimo(b), b.id]
+              ));
+              scelto = candidati[0];
+              registra(scelto.id, dt, "T");
+            }
+            vPresenti.push(scelto);
+            dispVGiorno = dispVGiorno.filter(x => x.id !== scelto.id);
+          }
+        }
+      }
+
+      // --- FASE 3: Riequilibrio finale dei totali ---
+      // L'assegnazione turno per turno può lasciare a fine periodo qualcuno con un
+      // turno in più e qualcun altro con uno in meno. Si spostano interi turni T
+      // (mai le notti TN) appena assegnati dal più carico al meno carico, solo se
+      // quest'ultimo è libero, non è di salto ed è già in servizio.
+      riequilibraTotali();
+
+      function riequilibraTotali() {
+        if (blocchi.length === 0) return;
+        const ultimoBlocco = blocchi[blocchi.length - 1];
+        const rifFineUtc = isoToUtc(ultimoBlocco[ultimoBlocco.length - 1].data);
+        const nuoviMap = new Map(nuoveAssegnazioni);
+        const rate = (d) => conteggioTot.get(d.id) / giorniPermanenzaAnno(d, rifFineUtc);
+        const gruppi = [
+          dipendenti.filter(d => d.qualifica === "V"),
+          dipendenti.filter(d => d.qualifica === "Q" && !d.responsabile)
+        ];
+        for (const gruppo of gruppi) {
+          for (let iter = 0; iter < 300; iter++) {
+            const ordinati = [...gruppo].sort((a, b) => rate(b) - rate(a));
+            let fatto = false;
+            for (let i = 0; i < ordinati.length && !fatto; i++) {
+              const over = ordinati[i];
+              for (let j = ordinati.length - 1; j > i && !fatto; j--) {
+                const under = ordinati[j];
+                const rO = rate(over), rU = rate(under);
+                if (rO - rU < 1e-9) break;
+                for (const blocco of blocchi) {
+                  const dates = blocco.map(b => b.data).filter(dt => nuoviMap.get(`${over.id}_${dt}`) === "T");
+                  if (dates.length === 0) continue;
+                  // il blocco deve essere tutto T nuovi per "over" (niente TN, niente turni manuali)
+                  if (blocco.some(b => assegnazioni.has(`${over.id}_${b.data}`) && nuoviMap.get(`${over.id}_${b.data}`) !== "T")) continue;
+                  if (blocco[0].turno_sez_d === under.salto) continue;
+                  if (dates.some(dt => isoToUtc(dt) < under.dt_ingresso_utc ||
+                      assegnazioni.has(`${under.id}_${dt}`) || esclusioni.has(`${under.id}_${dt}`))) continue;
+                  if (affiancamento && eNeoEntrato(under, isoToUtc(dates[0])) && !eNeoEntrato(over, isoToUtc(dates[0]))) continue;
+                  const k = dates.length;
+                  const pO = giorniPermanenzaAnno(over, rifFineUtc), pU = giorniPermanenzaAnno(under, rifFineUtc);
+                  const nuovoO = (conteggioTot.get(over.id) - k) / pO;
+                  const nuovoU = (conteggioTot.get(under.id) + k) / pU;
+                  // conviene solo se riduce lo scarto tra i due
+                  if ((nuovoO - nuovoU) ** 2 >= (rO - rU) ** 2 - 1e-12) continue;
+                  for (const dt of dates) {
+                    const kO = `${over.id}_${dt}`, kU = `${under.id}_${dt}`;
+                    assegnazioni.delete(kO); nuoviMap.delete(kO);
+                    assegnazioni.set(kU, "T"); nuoviMap.set(kU, "T");
+                  }
+                  conteggioTot.set(over.id, conteggioTot.get(over.id) - k);
+                  conteggioTot.set(under.id, conteggioTot.get(under.id) + k);
+                  fatto = true;
+                  break;
+                }
+              }
+            }
+            if (!fatto) break;
+          }
+        }
+        nuoveAssegnazioni.length = 0;
+        for (const e of nuoviMap) nuoveAssegnazioni.push(e);
+      }
+
+      if (!db.assegnazioni_auto) db.assegnazioni_auto = {};
+      for (const [key, mansione] of nuoveAssegnazioni) {
+        if (!(key in db.assegnazioni)) {
+          db.assegnazioni[key] = mansione;
+          db.assegnazioni_auto[key] = 1;
+        }
+      }
+      return nuoveAssegnazioni.length;
+    }
+
+    function dbSvuotaTurnarioMensile(anno, mese, soloTurni = false, dataMinima = null) {
+      if (!(mese >= 1 && mese <= 12)) throw new Error("Mese non valido");
+      if (annoCongelato(anno)) throw erroreAnnoCongelato(anno);
+      const numGiorni = daysInMonth(anno, mese);
+      const dataInizio = `${String(anno).padStart(4, "0")}-${String(mese).padStart(2, "0")}-01`;
+      const dataFine = `${String(anno).padStart(4, "0")}-${String(mese).padStart(2, "0")}-${String(numGiorni).padStart(2, "0")}`;
+
+      let eliminati = 0;
+      for (const [key, mansione] of Object.entries(db.assegnazioni)) {
+        const sep = key.indexOf("_");
+        const dtStr = key.slice(sep + 1);
+        if (dtStr >= dataInizio && dtStr <= dataFine && (!dataMinima || dtStr >= dataMinima)) {
+          if (!soloTurni || TURNI_LAVORATIVI.has(mansione)) {
+            delete db.assegnazioni[key];
+            if (db.assegnazioni_auto) delete db.assegnazioni_auto[key];
+            eliminati++;
+          }
+        }
+      }
+      return eliminati;
+    }
+
+    function dbSalvaAssegnazione(dipendenteId, dataStr, mansione) {
+      if (!isValidIsoDate(dataStr)) throw new Error("Formato data non valido");
+      if (dataCongelata(dataStr)) throw erroreAnnoCongelato(dataStr.slice(0, 4));
+      const infoGiorno = calcolaTurnoGiornoIso(dataStr);
+
+      if (mansione === "TN" && infoGiorno.tipo_sez_d !== "N") {
+        throw new Error("Il turno notturno (TN) può essere assegnato solo nei giorni con turno Notturno (N).");
+      }
+
+      const dip = db.dipendenti.find(d => d.id === dipendenteId);
+      if (!dip) throw new Error("Dipendente non trovato");
+
+      if (mansione === "L" && infoGiorno.turno_sez_d === dip.salto) {
+        throw new Error("Impossibile inserire Licenza (L) in un giorno di Riposo Compensativo (R).");
+      }
+      if (mansione === "I" && infoGiorno.turno_sez_d === dip.salto) {
+        throw new Error("Impossibile inserire Indisponibile (I) in un giorno di Riposo Compensativo (R).");
+      }
+
+      const key = `${dipendenteId}_${dataStr}`;
+      // Qualsiasi modifica fatta a mano rende la cella "manuale": il ricalcolo non la toccherà
+      if (db.assegnazioni_auto) delete db.assegnazioni_auto[key];
+      if (!mansione) {
+        delete db.assegnazioni[key];
+      } else {
+        if (!MANSIONI_VALIDE.has(mansione)) throw new Error("Mansione non valida");
+        db.assegnazioni[key] = mansione;
+      }
+    }
+
+    function dbListaDipendenti(anno = 2027, mese = null) {
+      const dipendenti = db.dipendenti
+        .map(d => ({ ...d }))
+        .sort((a, b) => {
+          if (b.attivo !== a.attivo) return b.attivo - a.attivo;
+          const c1 = compareAscii(a.qualifica, b.qualifica);
+          if (c1 !== 0) return c1;
+          if (b.responsabile !== a.responsabile) return b.responsabile - a.responsabile;
+          return compareAscii(a.nome, b.nome);
+        });
+
+      let startUtc, endUtc;
+      if (mese) {
+        const numGiorni = daysInMonth(anno, mese);
+        startUtc = Date.UTC(anno, mese - 1, 1);
+        endUtc = Date.UTC(anno, mese - 1, numGiorni);
+      } else {
+        startUtc = Date.UTC(anno, 0, 1);
+        endUtc = Date.UTC(anno, 11, 31);
+      }
+      const startStr = utcToIso(startUtc);
+      const endStr = utcToIso(endUtc);
+
+      const stats = new Map();
+      for (const [key, mansione] of Object.entries(db.assegnazioni)) {
+        if (!TURNI_LAVORATIVI.has(mansione)) continue;
+        const sep = key.indexOf("_");
+        const did = Number(key.slice(0, sep));
+        const dtStr = key.slice(sep + 1);
+        if (dtStr >= startStr && dtStr <= endStr) {
+          if (!stats.has(did)) stats.set(did, { T: 0, TN: 0, UCL: 0 });
+          stats.get(did)[mansione]++;
+        }
+      }
+
+      for (const d of dipendenti) {
+        const s = stats.get(d.id) || { T: 0, TN: 0, UCL: 0 };
+        d.conteggio_turni = s.T + s.TN + s.UCL;
+        d.conteggio_t = s.T;
+        d.conteggio_tn = s.TN;
+        d.conteggio_ucl = s.UCL;
+
+        const dtIngUtc = parseDataIngressoUtc(d.data_ingresso);
+        const startEff = Math.max(startUtc, dtIngUtc);
+        d.giorni_permanenza = endUtc < startEff ? 0 : diffDaysUtc(endUtc, startEff) + 1;
+      }
+
+      // Gli eliminati compaiono solo nel periodo in cui hanno turni (storico)
+      return dipendenti.filter(d => !d.eliminato || d.conteggio_turni > 0);
+    }
+
+    function dbCreaDipendente({ nome, salto, qualifica = "V", responsabile = false, data_ingresso = null }) {
+      const nomePulito = String(nome || "").trim();
+      if (!nomePulito) throw new Error("Nome obbligatorio");
+      if (db.dipendenti.some(d => d.nome === nomePulito)) {
+        throw new Error("Dipendente già presente");
+      }
+      if (!SALTI_VALIDI.has(salto)) throw new Error("Salto non valido");
+      const q = qualifica === "Q" ? "Q" : "V";
+      const isResp = (q === "Q" && responsabile) ? 1 : 0;
+      const dataIng = data_ingresso ? String(data_ingresso) : new Date().toISOString().slice(0, 10);
+      if (!isValidIsoDate(dataIng)) throw new Error("Data di ingresso non valida");
+
+      const nuovo = {
+        id: db.next_dipendente_id++,
+        nome: nomePulito,
+        salto,
+        qualifica: q,
+        responsabile: isResp,
+        attivo: 1,
+        data_ingresso: dataIng
+      };
+      db.dipendenti.push(nuovo);
+      return nuovo;
+    }
+
+    function dbAggiornaDipendente(dipendenteId, payload) {
+      const dip = db.dipendenti.find(d => d.id === dipendenteId);
+      if (!dip) throw new Error("Dipendente non trovato");
+
+      const nuovoNome = payload.nome !== undefined ? String(payload.nome).trim() : dip.nome;
+      if (!nuovoNome) throw new Error("Nome obbligatorio");
+      if (nuovoNome !== dip.nome && db.dipendenti.some(d => d.nome === nuovoNome)) {
+        throw new Error("Dipendente già presente");
+      }
+
+      const nuovoSalto = payload.salto !== undefined ? payload.salto : dip.salto;
+      if (!SALTI_VALIDI.has(nuovoSalto)) throw new Error("Salto non valido");
+
+      const nuovaQualifica = payload.qualifica !== undefined ? (payload.qualifica === "Q" ? "Q" : "V") : dip.qualifica;
+      const nuovoAttivo = payload.attivo !== undefined ? (payload.attivo ? 1 : 0) : dip.attivo;
+      const nuovaDataIngresso = payload.data_ingresso !== undefined ? payload.data_ingresso : dip.data_ingresso;
+      if (!isValidIsoDate(nuovaDataIngresso)) throw new Error("Data di ingresso non valida");
+
+      let nuovoResp;
+      if (payload.responsabile !== undefined) {
+        nuovoResp = (nuovaQualifica === "Q" && payload.responsabile) ? 1 : 0;
+      } else {
+        nuovoResp = nuovaQualifica === "Q" ? dip.responsabile : 0;
+      }
+
+      dip.nome = nuovoNome;
+      dip.salto = nuovoSalto;
+      dip.qualifica = nuovaQualifica;
+      dip.responsabile = nuovoResp;
+      dip.attivo = nuovoAttivo;
+      dip.data_ingresso = nuovaDataIngresso;
+    }
+
+    // Anni NON congelati in cui l'operatore ha turni (T, TN, UCL): finché ce ne sono
+    // non può essere eliminato (solo disattivato).
+    function anniConTurniModificabili(dipendenteId) {
+      const anni = new Set();
+      const prefisso = `${dipendenteId}_`;
+      for (const [key, v] of Object.entries(db.assegnazioni)) {
+        if (!key.startsWith(prefisso) || !TURNI_LAVORATIVI.has(v)) continue;
+        const anno = Number(key.slice(prefisso.length, prefisso.length + 4));
+        if (!annoCongelato(anno)) anni.add(anno);
+      }
+      return [...anni].sort();
+    }
+
+    // Elimina l'operatore. Le voci negli anni congelati restano come storico: in quel
+    // caso l'operatore viene solo nascosto (eliminato = 1) invece di essere cancellato.
+    function dbEliminaDipendente(dipendenteId) {
+      const idx = db.dipendenti.findIndex(d => d.id === dipendenteId);
+      if (idx === -1) throw new Error("Dipendente non trovato");
+      const anni = anniConTurniModificabili(dipendenteId);
+      if (anni.length > 0) {
+        throw new Error(`Ha turni assegnati nel ${anni.join(", ")}: non può essere eliminato. Puoi disattivarlo, oppure togliere prima i suoi turni.`);
+      }
+      const prefisso = `${dipendenteId}_`;
+      let rimosse = 0;
+      let nelloStorico = false;
+      for (const key of Object.keys(db.assegnazioni)) {
+        if (!key.startsWith(prefisso)) continue;
+        if (dataCongelata(key.slice(prefisso.length))) { nelloStorico = true; continue; }
+        delete db.assegnazioni[key];
+        if (db.assegnazioni_auto) delete db.assegnazioni_auto[key];
+        rimosse++;
+      }
+      if (nelloStorico) {
+        db.dipendenti[idx].eliminato = 1;
+        db.dipendenti[idx].attivo = 0;
+        db.dipendenti[idx].responsabile = 0;
+      } else {
+        db.dipendenti.splice(idx, 1);
+      }
+      return { rimosse, nelloStorico };
+    }
+
+    // --- RICALCOLO DELLA PROGRAMMAZIONE FUTURA ---
+    function oggiIsoLocale() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    // Primo giorno ricalcolabile: oggi. Se oggi è la notte (N) di un turno iniziato
+    // ieri col diurno, il blocco è già in corso e il ricalcolo parte da domani.
+    function calcolaDataTaglio(oggiIso = oggiIsoLocale()) {
+      const oggiUtc = isoToUtc(oggiIso);
+      const oggi = calcolaTurnoGiornoUtc(oggiUtc);
+      const ieri = calcolaTurnoGiornoUtc(oggiUtc - MS_PER_DAY);
+      if (oggi.tipo_sez_d === "N" && ieri.tipo_sez_d === "D" && ieri.turno_sez_d === oggi.turno_sez_d) {
+        return utcToIso(oggiUtc + MS_PER_DAY);
+      }
+      return oggiIso;
+    }
+
+    // Restituisce { nuovoDb, variazioni, dataTaglio, dataFine } senza modificare db.
+    // Cancella (sulla copia) tutti i turni automatici dalla data di taglio in poi e
+    // li ricalcola fino all'ultimo mese già programmato; turni manuali, licenze e indisponibilità restano.
+    // Inizio del turno che contiene la data: se è la notte (N) di un turno iniziato
+    // col diurno il giorno prima, restituisce il giorno del diurno.
+    function inizioTurnoDi(iso) {
+      const utc = isoToUtc(iso);
+      const g = calcolaTurnoGiornoUtc(utc);
+      const prec = calcolaTurnoGiornoUtc(utc - MS_PER_DAY);
+      if (g.tipo_sez_d === "N" && prec.tipo_sez_d === "D" && prec.turno_sez_d === g.turno_sez_d) {
+        return utcToIso(utc - MS_PER_DAY);
+      }
+      return iso;
+    }
+
+    // Giorni del turno (diurno + eventuale notte) che contiene la data
+    function giorniTurnoDi(iso) {
+      const inizio = inizioTurnoDi(iso);
+      const giorni = [inizio];
+      const utc = isoToUtc(inizio);
+      const g = calcolaTurnoGiornoUtc(utc);
+      const succ = calcolaTurnoGiornoUtc(utc + MS_PER_DAY);
+      if (g.tipo_sez_d === "D" && succ.tipo_sez_d === "N" && succ.turno_sez_d === g.turno_sez_d) {
+        giorni.push(succ.data);
+      }
+      return giorni;
+    }
+
+    // dateModifica: giorni modificati a mano. Il ricalcolo parte dal turno della
+    // modifica più vecchia (mai prima di oggi; senza date parte da oggi).
+    // Nei turni toccati a mano nessuno viene tolto o spostato: si riempiono solo
+    // i posti rimasti scoperti. I turni successivi vengono ricalcolati.
+    function calcolaPropostaRicalcolo(affiancamento = false, esclusioni = new Set(), dateModifica = []) {
+      let dataTaglio = calcolaDataTaglio();
+      const giorniCongelati = new Set();
+      if (dateModifica.length > 0) {
+        const inizio = inizioTurnoDi([...dateModifica].sort()[0]);
+        if (inizio > dataTaglio) dataTaglio = inizio;
+        for (const d of dateModifica) giorniTurnoDi(d).forEach(g => giorniCongelati.add(g));
+      }
+
+      let dataFine = null;
+      for (const key of Object.keys(db.assegnazioni_auto || {})) {
+        const dt = key.slice(key.indexOf("_") + 1);
+        if (dt >= dataTaglio && (!dataFine || dt > dataFine)) dataFine = dt;
+      }
+      if (!dataFine) return null; // nessuna programmazione automatica futura da ricalcolare
+
+      const nuovoDb = JSON.parse(JSON.stringify(db));
+      for (const key of Object.keys(nuovoDb.assegnazioni_auto)) {
+        const dt = key.slice(key.indexOf("_") + 1);
+        if (dt >= dataTaglio && !giorniCongelati.has(dt) && !dataCongelata(dt)) {
+          delete nuovoDb.assegnazioni[key];
+          delete nuovoDb.assegnazioni_auto[key];
+        }
+      }
+
+      // Si ricalcolano solo i mesi già programmati (con turni automatici dalla data di
+      // taglio in poi): i mesi mai compilati restano vuoti, per quelli c'è l'Autocompila.
+      const mesiProgrammati = new Set();
+      for (const key of Object.keys(db.assegnazioni_auto || {})) {
+        const dt = key.slice(key.indexOf("_") + 1);
+        if (dt >= dataTaglio && !dataCongelata(dt)) mesiProgrammati.add(dt.slice(0, 7));
+      }
+
+      const dbOriginale = db;
+      db = nuovoDb;
+      try {
+        for (const am of [...mesiProgrammati].sort()) {
+          const [anno, mese] = am.split("-").map(Number);
+          dbAutoCompilaPeriodo(anno, mese, affiancamento, { dataMinima: dataTaglio, esclusioni });
+        }
+      } finally {
+        db = dbOriginale;
+      }
+
+      const variazioni = [];
+      const chiavi = new Set([...Object.keys(db.assegnazioni), ...Object.keys(nuovoDb.assegnazioni)]);
+      for (const key of chiavi) {
+        const sep = key.indexOf("_");
+        const dt = key.slice(sep + 1);
+        if (dt < dataTaglio) continue;
+        const prima = db.assegnazioni[key] || "";
+        const dopo = nuovoDb.assegnazioni[key] || "";
+        if (prima !== dopo) {
+          variazioni.push({ data: dt, dipendente_id: Number(key.slice(0, sep)), prima, dopo });
+        }
+      }
+      variazioni.sort((a, b) => compareAscii(a.data, b.data) || a.dipendente_id - b.dipendente_id);
+
+      return { nuovoDb, variazioni, dataTaglio, dataFine };
+    }
+
+    // =========================================================================
+    // 2. PERSISTENZA DUAL-MODE (SERVER LOCALE .BAT + FILE JSON STANDALONE)
+    // =========================================================================
+    let storageMode = "standalone"; // "server" | "standalone"
+    let linkedFileHandle = null;    // FileSystemFileHandle (se supportato dal browser)
+    let activeFileName = "turnario_dati.json";
+    let hasUnsavedChanges = false;
+    let lastSavedTime = null;
+    let fileCaricatoDaDisco = false;
+
+    // Coda asincrona per evitare race condition su salvataggi rapidi
+    let saveInProgress = false;
+    let savePending = false;
+    let lastSaveError = null;
+
+    function formatOra(d) {
+      return d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function aggiornaCacheBrowser() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(db));
+      } catch (e) {
+        // Ignora se localStorage è disabilitato dalle policy del browser
+      }
+    }
+
+    function aggiornaStatoFileUI() {
+      const pill = document.getElementById("file-status-pill");
+      const btnOpen = document.getElementById("btn-open-file");
+      const btnSave = document.getElementById("btn-save-file");
+
+      if (storageMode === "server") {
+        btnOpen.classList.add("hidden");
+        btnSave.classList.add("hidden");
+
+        if (lastSaveError) {
+          pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white border border-red-300";
+          pill.textContent = "Errore salvataggio locale!";
+          pill.title = lastSaveError;
+        } else if (saveInProgress) {
+          pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500 text-slate-950 border border-amber-300";
+          pill.textContent = "Salvataggio...";
+        } else {
+          pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-700 text-white border border-emerald-400";
+          pill.textContent = lastSavedTime
+            ? `Auto-save: ${activeFileName} (${formatOra(lastSavedTime)})`
+            : `Auto-save: ${activeFileName}`;
+          pill.title = "Modalità Avvia-Turnario.bat attiva: ogni modifica viene salvata automaticamente nella cartella dell'app.";
+        }
+        return;
+      }
+
+      // Modalità standalone
+      btnOpen.classList.remove("hidden");
+      btnSave.classList.remove("hidden");
+
+      if (linkedFileHandle) {
+        if (lastSaveError) {
+          pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-slate-950 border border-amber-300";
+          pill.textContent = `Da salvare: ${activeFileName}`;
+          btnSave.className = "px-2.5 py-1 rounded font-bold text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition-colors";
+          btnSave.textContent = "Salva file ●";
+        } else {
+          pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-700 text-white border border-emerald-400";
+          pill.textContent = lastSavedTime
+            ? `Collegato: ${activeFileName} (${formatOra(lastSavedTime)})`
+            : `Collegato: ${activeFileName}`;
+          btnSave.className = "px-2.5 py-1 rounded font-semibold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow transition-colors";
+          btnSave.textContent = "Salva file";
+        }
+      } else if (hasUnsavedChanges) {
+        pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-slate-950 border border-amber-300";
+        pill.textContent = "Modifiche non salvate su file";
+        pill.title = "Clicca 'Salva file' (o Ctrl+S) per aggiornare turnario_dati.json nella tua cartella.";
+        btnSave.className = "px-2.5 py-1 rounded font-bold text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition-colors";
+        btnSave.textContent = "Salva file ●";
+      } else if (fileCaricatoDaDisco) {
+        pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-700 text-white border border-emerald-400";
+        pill.textContent = lastSavedTime
+          ? `File: ${activeFileName} (${formatOra(lastSavedTime)})`
+          : `File: ${activeFileName}`;
+        btnSave.className = "px-2.5 py-1 rounded font-semibold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow transition-colors";
+        btnSave.textContent = "Salva file";
+      } else {
+        pill.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-900/70 text-slate-200 border border-red-600";
+        pill.textContent = "Modalità file • Apri o Salva .json";
+        btnSave.className = "px-2.5 py-1 rounded font-semibold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow transition-colors";
+        btnSave.textContent = "Salva file";
+      }
+    }
+
+
+    async function persistiDati() {
+      db.updated_at = new Date().toISOString();
+      aggiornaCacheBrowser();
+
+      if (storageMode === "server") {
+        if (saveInProgress) {
+          savePending = true;
+          return;
+        }
+        saveInProgress = true;
+        aggiornaStatoFileUI();
+        try {
+          do {
+            savePending = false;
+            const res = await fetch("/api/data", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(db, null, 2)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            lastSaveError = null;
+            hasUnsavedChanges = false;
+            lastSavedTime = new Date();
+          } while (savePending);
+        } catch (err) {
+          lastSaveError = "Impossibile scrivere su turnario_dati.json. Verifica che la finestra di Avvia-Turnario.bat sia ancora aperta.";
+          hasUnsavedChanges = true;
+          mostraAlert("Errore salvataggio automatico", lastSaveError + " Puoi comunque scaricare un backup da 'Gestisci DB'.", "error");
+        } finally {
+          saveInProgress = false;
+          aggiornaStatoFileUI();
+        }
+        return;
+      }
+
+      // Modalità standalone con file handle collegato (auto-save su disco)
+      if (linkedFileHandle) {
+        if (saveInProgress) {
+          savePending = true;
+          return;
+        }
+        saveInProgress = true;
+        try {
+          do {
+            savePending = false;
+            const writable = await linkedFileHandle.createWritable();
+            await writable.write(JSON.stringify(db, null, 2));
+            await writable.close();
+            lastSaveError = null;
+            hasUnsavedChanges = false;
+            lastSavedTime = new Date();
+          } while (savePending);
+        } catch (err) {
+          // Se il browser revoca i permessi di scrittura, segnala come non salvato
+          lastSaveError = "Scrittura automatica bloccata dal browser; clicca 'Salva file'.";
+          hasUnsavedChanges = true;
+        } finally {
+          saveInProgress = false;
+          aggiornaStatoFileUI();
+        }
+        return;
+      }
+
+      // Modalità standalone universale (senza handle)
+      hasUnsavedChanges = true;
+      aggiornaStatoFileUI();
+    }
+
+    function scaricaJsonBlob(nomeFile) {
+      const payload = JSON.stringify(db, null, 2);
+      const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeFile;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function apriFileDati() {
+      // Prova prima File System Access API (se permessa dal browser, abilita anche l'auto-save!)
+      if (typeof window.showOpenFilePicker === "function") {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            multiple: false,
+            types: [{
+              description: "Database Turnario JSON",
+              accept: { "application/json": [".json"] }
+            }]
+          });
+          const file = await handle.getFile();
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          db = normalizzaDatabase(parsed);
+          ignoraRicalcolo();
+          linkedFileHandle = handle;
+          activeFileName = file.name || "turnario_dati.json";
+          fileCaricatoDaDisco = true;
+          hasUnsavedChanges = false;
+          lastSaveError = null;
+          lastSavedTime = new Date();
+          aggiornaCacheBrowser();
+          aggiornaStatoFileUI();
+          aggiornaVistaCorrente();
+          mostraAlert("File caricato", `Aperto "${activeFileName}" (${db.dipendenti.length} operatori). Le prossime modifiche verranno salvate direttamente su questo file.`, "success");
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return; // Utente ha annullato
+          // Su file:// o browser con policy restrittive cade nel fallback universale qui sotto
+        }
+      }
+
+      // Fallback universale 100% compatibile con qualsiasi PC
+      const inp = document.getElementById("input-open-json");
+      inp.value = "";
+      inp.click();
+    }
+
+    async function gestisciAperturaFileInput(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        db = normalizzaDatabase(parsed);
+        ignoraRicalcolo();
+        linkedFileHandle = null;
+        activeFileName = file.name || "turnario_dati.json";
+        fileCaricatoDaDisco = true;
+        hasUnsavedChanges = false;
+        lastSaveError = null;
+        lastSavedTime = new Date();
+        aggiornaCacheBrowser();
+        aggiornaStatoFileUI();
+        aggiornaVistaCorrente();
+        mostraAlert("File caricato", `Caricato "${activeFileName}" (${db.dipendenti.length} operatori). Ricordati di cliccare "Salva file" al termine delle modifiche.`, "success");
+      } catch (err) {
+        mostraAlert("Errore apertura file", err.message || "Il file selezionato non è un database Turnario JSON valido.", "error");
+      }
+    }
+
+    async function salvaFileDati(forzaNuovoFile = false) {
+      if (storageMode === "server") {
+        await persistiDati();
+        mostraAlert("Salvataggio automatico attivo", `I dati sono già salvati automaticamente in "${activeFileName}" nella stessa cartella dell'applicazione.`, "success");
+        return;
+      }
+
+      db.updated_at = new Date().toISOString();
+      aggiornaCacheBrowser();
+
+      // 1. Se abbiamo già un handle collegato e non è richiesto "Salva con nome"
+      if (linkedFileHandle && !forzaNuovoFile) {
+        try {
+          const writable = await linkedFileHandle.createWritable();
+          await writable.write(JSON.stringify(db, null, 2));
+          await writable.close();
+          hasUnsavedChanges = false;
+          lastSaveError = null;
+          lastSavedTime = new Date();
+          fileCaricatoDaDisco = true;
+          aggiornaStatoFileUI();
+          return;
+        } catch (err) {
+          // Prosegue con picker o download
+        }
+      }
+
+      // 2. Prova File System Access API (showSaveFilePicker)
+      if (typeof window.showSaveFilePicker === "function") {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: activeFileName || "turnario_dati.json",
+            types: [{
+              description: "Database Turnario JSON",
+              accept: { "application/json": [".json"] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(JSON.stringify(db, null, 2));
+          await writable.close();
+          linkedFileHandle = handle;
+          activeFileName = handle.name || "turnario_dati.json";
+          hasUnsavedChanges = false;
+          lastSaveError = null;
+          lastSavedTime = new Date();
+          fileCaricatoDaDisco = true;
+          aggiornaStatoFileUI();
+          mostraAlert("File salvato", `Salvato in "${activeFileName}". Le prossime modifiche in questa sessione verranno salvate direttamente sullo stesso file.`, "success");
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          // Su file:// bloccato: fallback al download standard
+        }
+      }
+
+      // 3. Fallback universale (download Blob)
+      scaricaJsonBlob(activeFileName || "turnario_dati.json");
+      hasUnsavedChanges = false;
+      lastSaveError = null;
+      lastSavedTime = new Date();
+      fileCaricatoDaDisco = true;
+      aggiornaStatoFileUI();
+    }
+
+    function scaricaBackupJson() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const ts = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      scaricaJsonBlob(`turnario_backup_${ts}.json`);
+    }
+
+    // --- STAMPA SU UN UNICO FOGLIO ---
+    // Prima della stampa si riduce la tabella (zoom) quanto basta per farla stare
+    // in una pagina A4 orizzontale (margini 6 mm).
+    const PAGINA_STAMPA_PX = { larghezza: 1075, altezza: 740 }; // 285 x 198 mm a 96 dpi
+    function preparaStampa() {
+      const selMese = document.getElementById("select-mese");
+      document.getElementById("titolo-stampa").textContent =
+        `Turnario Sala Operativa - Sez. D  •  ${selMese.options[selMese.selectedIndex].text} ${document.getElementById("input-anno").value}`;
+      const cont = document.querySelector("#view-turnario .table-container");
+      cont.style.zoom = "";
+      const tabella = cont.querySelector("table");
+      // misura con la stessa larghezza del foglio e la stessa compattezza della stampa
+      document.body.classList.add("misura-stampa");
+      cont.style.width = PAGINA_STAMPA_PX.larghezza + "px";
+      const altezza = tabella.getBoundingClientRect().height + 22; // + titolo
+      cont.style.width = "";
+      document.body.classList.remove("misura-stampa");
+      const fattore = Math.min(1, (PAGINA_STAMPA_PX.altezza / altezza) * 0.97);
+      cont.style.zoom = fattore < 1 ? String(fattore) : "";
+    }
+    function fineStampa() {
+      const cont = document.querySelector("#view-turnario .table-container");
+      if (cont) cont.style.zoom = "";
+    }
+    window.addEventListener("beforeprint", preparaStampa);
+    window.addEventListener("afterprint", fineStampa);
+
+    window.addEventListener("beforeunload", (e) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    // =========================================================================
+    // 3. INTERFACCIA UTENTE (IDENTICA A turnario-so)
+    // =========================================================================
+    const CICLO_NOTTE_NORMALE = ["", "T", "TN", "UCL", "L", "I"];
+    const CICLO_NOTTE_SALTO   = ["", "T", "TN", "UCL"];
+    const CICLO_DIURNO_NORMALE = ["", "T", "UCL", "L", "I"];
+    const CICLO_DIURNO_SALTO   = ["", "T", "UCL"];
+
+    const MIN_Q = 2;
+    const MIN_V = 4;
+
+    const BADGE_STYLE = {
+      "T": "bg-emerald-600 text-white font-bold",
+      "TN": "bg-sky-600 text-white font-bold",
+      "UCL": "bg-purple-600 text-white font-bold",
+      "L": "bg-amber-500 text-white font-bold",
+      "I": "bg-slate-500 text-white font-bold",
+    };
+
+    let statoTurnario = null;
+    let tabCorrente = "turnario";
+    let modalitaHighlight = "cross";
+    try {
+      modalitaHighlight = localStorage.getItem("turnario_highlight_mode") || "cross";
+    } catch (e) {}
+
+    function initDefaults() {
+      const sel = document.getElementById("select-highlight-mode");
+      if (sel) sel.value = modalitaHighlight;
+      const inpIng = document.getElementById("new-ingresso");
+      if (inpIng && !inpIng.value) {
+        inpIng.value = new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    function cambiaModalitaHighlight(nuovaModalita) {
+      modalitaHighlight = nuovaModalita;
+      try { localStorage.setItem("turnario_highlight_mode", nuovaModalita); } catch (e) {}
+      pulisciEvidenziazione();
+    }
+
+    function pulisciEvidenziazione() {
+      document.querySelectorAll(".hl-cross, .hl-active, .hl-col-head").forEach(el => {
+        el.classList.remove("hl-cross", "hl-active", "hl-col-head");
+      });
+    }
+
+    function evidenziaCella(tdEl) {
+      pulisciEvidenziazione();
+      if (modalitaHighlight === "none" || !tdEl) return;
+
+      tdEl.classList.add("hl-active");
+
+      if (modalitaHighlight === "cross") {
+        const tr = tdEl.parentElement;
+        if (tr) {
+          tr.querySelectorAll("td").forEach(cell => cell.classList.add("hl-cross"));
+        }
+        const colIdx = tdEl.dataset.col;
+        if (colIdx !== undefined) {
+          document.querySelectorAll(`#turnario-body td[data-col="${colIdx}"]`).forEach(cell => {
+            cell.classList.add("hl-cross");
+          });
+          document.querySelectorAll(`#turnario-head th[data-col="${colIdx}"]`).forEach(th => {
+            th.classList.add("hl-col-head");
+          });
+        }
+      }
+    }
+
+    function mostraAlert(titolo, messaggio, tipo = "error") {
+      const header = document.getElementById("modal-alert-header");
+      const icon = document.getElementById("modal-alert-icon");
+      document.getElementById("modal-alert-title").textContent = titolo;
+      document.getElementById("modal-alert-msg").textContent = messaggio;
+
+      if (tipo === "success") {
+        header.className = "flex items-center gap-2 text-emerald-700 mb-2";
+        icon.innerHTML = `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+      } else {
+        header.className = "flex items-center gap-2 text-red-700 mb-2";
+        icon.innerHTML = `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>`;
+      }
+
+      const modal = document.getElementById("modal-alert");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => document.getElementById("btn-chiudi-alert").focus(), 30);
+    }
+
+    function chiudiAlert() {
+      const modal = document.getElementById("modal-alert");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        salvaFileDati(false);
+        return;
+      }
+      if (e.key === "Escape") {
+        chiudiModaleAutocompilaScelta();
+        chiudiModaleSvuota();
+        chiudiModaleGestisciDB();
+        chiudiModaleRicalcolo();
+        chiudiModaleElimina();
+        chiudiAlert();
+      }
+    });
+
+    function toggleNewRespVisibility() {
+      const q = document.getElementById("new-qualifica").value;
+      const wrap = document.getElementById("new-resp-wrapper");
+      const chk = document.getElementById("new-responsabile");
+      if (q === "Q") {
+        wrap.classList.remove("hidden");
+        wrap.classList.add("inline-flex");
+      } else {
+        wrap.classList.add("hidden");
+        wrap.classList.remove("inline-flex");
+        chk.checked = false;
+      }
+    }
+
+    function aggiornaVistaCorrente() {
+      if (tabCorrente === "turnario") caricaTurnario();
+      else caricaDipendenti();
+    }
+
+    function switchTab(tab) {
+      tabCorrente = tab;
+      const isTurnario = tab === "turnario";
+      document.getElementById("view-turnario").classList.toggle("hidden", !isTurnario);
+      document.getElementById("view-dipendenti").classList.toggle("hidden", isTurnario);
+
+      const TAB_ATTIVO = "px-3 py-1 rounded font-semibold text-xs bg-white text-red-800 shadow ring-2 ring-amber-400";
+      const TAB_INATTIVO = "px-3 py-1 rounded font-semibold text-xs bg-white text-red-800 shadow hover:bg-red-100";
+      document.getElementById("tab-turnario").className = isTurnario ? TAB_ATTIVO : TAB_INATTIVO;
+      document.getElementById("tab-dipendenti").className = !isTurnario ? TAB_ATTIVO : TAB_INATTIVO;
+
+      aggiornaVistaCorrente();
+    }
+
+    function cambiaMese(delta) {
+      const selMese = document.getElementById("select-mese");
+      const inpAnno = document.getElementById("input-anno");
+      let m = parseInt(selMese.value, 10) + delta;
+      let a = parseInt(inpAnno.value, 10);
+      if (m < 1) { m = 12; a -= 1; }
+      if (m > 12) { m = 1; a += 1; }
+      selMese.value = m;
+      inpAnno.value = a;
+      caricaTurnario();
+    }
+
+    // --- PROPOSTA DI RICALCOLO DOPO MODIFICHE MANUALI ---
+    const GIORNI_SETT = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+    let propostaRicalcolo = null;
+    let esclusioniManuali = new Set(); // posti svuotati a mano: il ricalcolo non ci rimette la stessa persona
+    let timerRicalcolo = null;
+    let dateModificate = new Set(); // giorni modificati a mano dall'ultima proposta
+    let modificaSenzaData = false;  // modifica agli operatori: ricalcolo da oggi
+    let affiancamentoRicalcolo = false;
+    try { affiancamentoRicalcolo = localStorage.getItem("turnario_affiancamento") === "1"; } catch (e) {}
+
+    function formatDataBreve(iso) {
+      const [y, m, d] = iso.split("-");
+      const dow = new Date(Date.UTC(+y, +m - 1, +d)).getUTCDay();
+      return `${GIORNI_SETT[dow]} ${d}/${m}/${y}`;
+    }
+
+    // Ricalcola la proposta già in sospeso senza registrare una nuova modifica
+    function rinfrescaPropostaRicalcolo() {
+      clearTimeout(timerRicalcolo);
+      timerRicalcolo = setTimeout(aggiornaPropostaRicalcolo, 400);
+    }
+
+    function segnalaModificaProgrammazione(dataStr = null) {
+      if (dataStr && dataStr < oggiIsoLocale()) return; // il passato non si ricalcola
+      if (!dataStr) modificaSenzaData = true;
+      else dateModificate.add(dataStr);
+      clearTimeout(timerRicalcolo);
+      timerRicalcolo = setTimeout(aggiornaPropostaRicalcolo, 400);
+    }
+
+    function aggiornaPropostaRicalcolo() {
+      let proposta = null;
+      try {
+        proposta = calcolaPropostaRicalcolo(affiancamentoRicalcolo, esclusioniManuali,
+          modificaSenzaData ? [] : [...dateModificate]);
+      } catch (e) {
+        proposta = null;
+      }
+      if (!proposta || proposta.variazioni.length === 0) {
+        // niente da proporre: si azzera anche la memoria delle modifiche
+        propostaRicalcolo = null;
+        dateModificate = new Set();
+        modificaSenzaData = false;
+        aggiornaBannerRicalcolo(null);
+        return null;
+      }
+      propostaRicalcolo = proposta;
+      const giorni = new Set(proposta.variazioni.map(v => v.data)).size;
+      aggiornaBannerRicalcolo(
+        `il ricalcolo dal ${formatDataBreve(proposta.dataTaglio)} propone ${proposta.variazioni.length} ${proposta.variazioni.length === 1 ? "variazione" : "variazioni"} su ${giorni} ${giorni === 1 ? "giorno" : "giorni"}.`);
+      return proposta;
+    }
+
+    // La riga resta sempre al suo posto (altezza fissa): cambia solo aspetto e contenuto
+    function aggiornaBannerRicalcolo(testo) {
+      const banner = document.getElementById("banner-ricalcolo");
+      const attivo = Boolean(testo);
+      banner.className = "no-print border-b px-3 py-1.5 text-xs " +
+        (attivo ? "bg-sky-50 border-sky-300 text-sky-950" : "bg-slate-50 border-slate-200 text-slate-500");
+      document.getElementById("banner-ricalcolo-titolo").textContent = attivo ? "Programmazione modificata:" : "Ricalcolo:";
+      document.getElementById("banner-ricalcolo-titolo").className = "font-bold shrink-0" + (attivo ? " text-sky-900" : "");
+      document.getElementById("banner-ricalcolo-testo").textContent = attivo ? testo : "nessuna variazione in sospeso.";
+      document.getElementById("banner-ricalcolo-azioni").classList.toggle("invisible", !attivo);
+    }
+
+    function etichettaVariazione(v) {
+      const badge = (m) => `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] ${BADGE_STYLE[m] || "bg-slate-200 text-slate-700 font-bold"}">${m}</span>`;
+      if (!v.prima) return `<span class="font-bold text-emerald-700">+</span> ${badge(v.dopo)}`;
+      if (!v.dopo) return `<span class="font-bold text-red-700">&minus;</span> <span class="opacity-60">${badge(v.prima)}</span>`;
+      return `${badge(v.prima)} <span class="text-slate-400">&rarr;</span> ${badge(v.dopo)}`;
+    }
+
+    function renderListaRicalcolo(proposta) {
+      const nomi = new Map(db.dipendenti.map(d => [d.id, d]));
+      const perData = new Map();
+      for (const v of proposta.variazioni) {
+        if (!perData.has(v.data)) perData.set(v.data, []);
+        perData.get(v.data).push(v);
+      }
+      let html = "";
+      for (const [dt, lista] of perData) {
+        const info = calcolaTurnoGiornoIso(dt);
+        const turno = info.turno_sez_d ? `${info.turno_sez_d} (${info.tipo_sez_d})` : "";
+        html += `<div class="px-3 py-2">
+          <div class="font-bold text-slate-800 mb-1">${formatDataBreve(dt)} <span class="text-slate-400 font-semibold">${turno}</span></div>
+          <div class="space-y-2">`;
+        for (const v of lista) {
+          const dip = nomi.get(v.dipendente_id);
+          const nome = dip ? escapeHtml(dip.nome) : `#${v.dipendente_id}`;
+          const q = dip ? dip.qualifica : "";
+          html += `<div class="flex items-center justify-between gap-2">
+            <span class="truncate"><span class="font-bold text-slate-500">${q}</span> ${nome}</span>
+            <span class="shrink-0">${etichettaVariazione(v)}</span>
+          </div>`;
+        }
+        html += `</div></div>`;
+      }
+      document.getElementById("modal-ricalcolo-lista").innerHTML = html;
+    }
+
+    function apriModaleRicalcolo() {
+      const proposta = aggiornaPropostaRicalcolo(); // sempre sui dati più recenti
+      if (!proposta) {
+        mostraAlert("Nessuna variazione", "Con i dati attuali il ricalcolo non cambierebbe nulla.", "success");
+        return;
+      }
+      document.getElementById("chk-affiancamento-ricalcolo").checked = affiancamentoRicalcolo;
+      document.getElementById("modal-ricalcolo-intro").innerHTML =
+        `Ricalcolo dei turni automatici dal <strong>${formatDataBreve(proposta.dataTaglio)}</strong> ` +
+        `al <strong>${formatDataBreve(proposta.dataFine)}</strong>. I giorni passati, i turni inseriti a mano, le licenze e le indisponibilità non vengono toccati. ` +
+        `Variazioni proposte: <strong>${proposta.variazioni.length}</strong>.`;
+      renderListaRicalcolo(proposta);
+      const modal = document.getElementById("modal-ricalcolo");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function chiudiModaleRicalcolo() {
+      const modal = document.getElementById("modal-ricalcolo");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function cambiaAffiancamentoRicalcolo(valore) {
+      affiancamentoRicalcolo = Boolean(valore);
+      try { localStorage.setItem("turnario_affiancamento", affiancamentoRicalcolo ? "1" : "0"); } catch (e) {}
+      const proposta = aggiornaPropostaRicalcolo();
+      if (!proposta) {
+        chiudiModaleRicalcolo();
+        mostraAlert("Nessuna variazione", "Con questa impostazione il ricalcolo non cambierebbe nulla.", "success");
+        return;
+      }
+      apriModaleRicalcolo();
+    }
+
+    async function applicaRicalcolo() {
+      if (!propostaRicalcolo) return;
+      const n = propostaRicalcolo.variazioni.length;
+      db = propostaRicalcolo.nuovoDb;
+      propostaRicalcolo = null;
+      esclusioniManuali = new Set();
+      dateModificate = new Set();
+      modificaSenzaData = false;
+      chiudiModaleRicalcolo();
+      aggiornaBannerRicalcolo(null);
+      await persistiDati();
+      aggiornaVistaCorrente();
+      mostraAlert("Ricalcolo applicato", `Applicate ${n} variazioni alla programmazione.`, "success");
+    }
+
+    function ignoraRicalcolo() {
+      clearTimeout(timerRicalcolo);
+      propostaRicalcolo = null;
+      esclusioniManuali = new Set();
+      dateModificate = new Set();
+      modificaSenzaData = false;
+      aggiornaBannerRicalcolo(null);
+    }
+
+    // --- MODALE AUTOCOMPILA ---
+    function apriModaleAutocompilaScelta() {
+      const modal = document.getElementById("modal-autocompila-scelta");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function chiudiModaleAutocompilaScelta() {
+      const modal = document.getElementById("modal-autocompila-scelta");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function eseguiAutoCompilaScelto() {
+      const ambito = document.querySelector('input[name="ambito-ac"]:checked').value;
+      const affiancamento = document.getElementById("chk-affiancamento").checked;
+      const anno = parseInt(document.getElementById("input-anno").value, 10);
+      const mese = parseInt(document.getElementById("select-mese").value, 10);
+
+      chiudiModaleAutocompilaScelta();
+
+      try {
+        if (annoCongelato(anno)) {
+          mostraAlert("Anno congelato", `L'anno ${anno} è archiviato in sola lettura: non può essere autocompilato.`, "error");
+          return;
+        }
+        // Mai toccare i giorni precedenti a oggi
+        const oggi = oggiIsoLocale();
+        const finePeriodo = ambito === "anno"
+          ? `${anno}-12-31`
+          : `${anno}-${String(mese).padStart(2, "0")}-${String(daysInMonth(anno, mese)).padStart(2, "0")}`;
+        if (finePeriodo < oggi) {
+          mostraAlert("Periodo già trascorso", "L'autocompilazione non modifica i giorni precedenti a oggi: il periodo selezionato è interamente nel passato.", "error");
+          return;
+        }
+        dbAutoCompilaPeriodo(anno, ambito === "anno" ? null : mese, affiancamento, { dataMinima: oggi });
+        await persistiDati();
+        caricaTurnario();
+        if (propostaRicalcolo) rinfrescaPropostaRicalcolo();
+      } catch (e) {
+        mostraAlert("Errore", e.message || "Impossibile completare l'auto-compilazione.", "error");
+      }
+    }
+
+    // --- MODALE GESTISCI DB ---
+    // --- ARCHIVIO ANNI ---
+    let confermaArchivio = null; // { anno, azione } in attesa del secondo clic
+    function renderArchivioAnni() {
+      const annoCorrente = Number(oggiIsoLocale().slice(0, 4));
+      const anni = new Set(db.anni_congelati || []);
+      for (const key of Object.keys(db.assegnazioni)) anni.add(Number(key.slice(key.indexOf("_") + 1, key.indexOf("_") + 5)));
+      const elenco = [...anni].filter(a => a <= annoCorrente).sort((a, b) => b - a);
+      const el = document.getElementById("lista-anni-archivio");
+      if (elenco.length === 0) {
+        el.innerHTML = `<div class="text-xs text-slate-400">Nessun anno con dati.</div>`;
+        return;
+      }
+      el.innerHTML = elenco.map(anno => {
+        const cong = annoCongelato(anno);
+        const inAttesa = confermaArchivio && confermaArchivio.anno === anno;
+        let azione;
+        if (cong) {
+          azione = inAttesa
+            ? `<button onclick="eseguiArchivio(${anno})" class="px-2.5 py-1 rounded text-xs font-bold bg-red-700 hover:bg-red-800 text-white">Conferma: sblocca ${anno}</button>`
+            : `<button onclick="chiediArchivio(${anno}, 'sblocca')" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700">Sblocca</button>`;
+        } else if (anno < annoCorrente) {
+          azione = inAttesa
+            ? `<button onclick="eseguiArchivio(${anno})" class="px-2.5 py-1 rounded text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white">Conferma: congela ${anno}</button>`
+            : `<button onclick="chiediArchivio(${anno}, 'congela')" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white">Congela</button>`;
+        } else {
+          azione = `<span class="text-[11px] text-slate-400">congelabile dal 01/01/${anno + 1}</span>`;
+        }
+        const stato = cong
+          ? `<span class="text-[11px] font-bold text-slate-700">&#128274; congelato</span>`
+          : `<span class="text-[11px] text-emerald-700 font-semibold">modificabile</span>`;
+        return `<div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded px-2.5 py-1.5">
+          <div class="flex items-center gap-2"><span class="font-bold text-sm">${anno}</span>${stato}</div>${azione}</div>`;
+      }).join("");
+    }
+
+    function chiediArchivio(anno, azione) {
+      confermaArchivio = { anno, azione };
+      renderArchivioAnni();
+    }
+
+    async function eseguiArchivio(anno) {
+      if (!confermaArchivio || confermaArchivio.anno !== anno) return;
+      const azione = confermaArchivio.azione;
+      confermaArchivio = null;
+      const set = new Set(db.anni_congelati || []);
+      if (azione === "congela") {
+        if (anno >= Number(oggiIsoLocale().slice(0, 4))) return;
+        set.add(anno);
+      } else {
+        set.delete(anno);
+      }
+      db.anni_congelati = [...set].sort();
+      await persistiDati();
+      renderArchivioAnni();
+      aggiornaVistaCorrente();
+    }
+
+    function apriModaleGestisciDB() {
+      confermaArchivio = null;
+      renderArchivioAnni();
+      document.getElementById("input-file-restore").value = "";
+      document.getElementById("input-conferma-restore").value = "";
+      document.getElementById("btn-conferma-restore").disabled = true;
+
+      const infoEl = document.getElementById("modal-db-mode-info");
+      const standaloneBox = document.getElementById("modal-standalone-file-box");
+      if (storageMode === "server") {
+        standaloneBox.classList.add("hidden");
+        infoEl.innerHTML = `<strong>Modalità attiva:</strong> Avvio locale con salvataggio automatico su <span class="font-mono font-bold">${escapeHtml(activeFileName)}</span> nella cartella dell'app.`;
+      } else {
+        standaloneBox.classList.remove("hidden");
+        if (linkedFileHandle) {
+          infoEl.innerHTML = `<strong>Modalità attiva:</strong> File singolo collegato direttamente a <span class="font-mono font-bold">${escapeHtml(activeFileName)}</span> (salvataggio automatico su disco).`;
+        } else {
+          infoEl.innerHTML = `<strong>Modalità attiva:</strong> File singolo offline. Usa <strong>Apri</strong> / <strong>Salva file</strong> per lavorare sul file <span class="font-mono font-bold">turnario_dati.json</span> nella tua cartella.`;
+        }
+      }
+
+      const modal = document.getElementById("modal-gestisci-db");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function chiudiModaleGestisciDB() {
+      const modal = document.getElementById("modal-gestisci-db");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function verificaFormRestore() {
+      const fileInp = document.getElementById("input-file-restore");
+      const parola = document.getElementById("input-conferma-restore").value.trim().toLowerCase();
+      const valido = fileInp.files.length > 0 && parola === "ripristina";
+      document.getElementById("btn-conferma-restore").disabled = !valido;
+    }
+
+    async function eseguiRestoreDB() {
+      const fileInp = document.getElementById("input-file-restore");
+      const parola = document.getElementById("input-conferma-restore").value.trim().toLowerCase();
+      if (fileInp.files.length === 0 || parola !== "ripristina") return;
+
+      const btn = document.getElementById("btn-conferma-restore");
+      btn.disabled = true;
+      btn.textContent = "Ripristino in corso...";
+
+      try {
+        const text = await fileInp.files[0].text();
+        const parsed = JSON.parse(text);
+        db = normalizzaDatabase(parsed);
+        ignoraRicalcolo();
+        await persistiDati();
+        chiudiModaleGestisciDB();
+        aggiornaVistaCorrente();
+        mostraAlert("Ripristino completato", `Database ripristinato con successo (${db.dipendenti.length} operatori).`, "success");
+      } catch (e) {
+        mostraAlert("Errore ripristino", e.message || "File di backup JSON non valido.", "error");
+      } finally {
+        btn.textContent = "Conferma e Ripristina DB";
+        verificaFormRestore();
+      }
+    }
+
+    // --- MODALE SVUOTA MESE ---
+    function apriModaleSvuota() {
+      const selMese = document.getElementById("select-mese");
+      const nomeMese = selMese.options[selMese.selectedIndex].text;
+      const anno = document.getElementById("input-anno").value;
+
+      document.getElementById("modal-svuota-label").textContent = `${nomeMese} ${anno}`;
+      const inp = document.getElementById("input-conferma-svuota");
+      inp.value = "";
+      document.querySelector('input[name="tipo-svuota"][value="solo_turni"]').checked = true;
+      document.getElementById("btn-conferma-svuota").disabled = true;
+
+      const modal = document.getElementById("modal-svuota");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function chiudiModaleSvuota() {
+      const modal = document.getElementById("modal-svuota");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function verificaParolaSvuota() {
+      const val = document.getElementById("input-conferma-svuota").value.trim().toLowerCase();
+      document.getElementById("btn-conferma-svuota").disabled = (val !== "svuota");
+    }
+
+    async function eseguiSvuotaMese() {
+      const val = document.getElementById("input-conferma-svuota").value.trim().toLowerCase();
+      if (val !== "svuota") return;
+
+      const anno = parseInt(document.getElementById("input-anno").value, 10);
+      const mese = parseInt(document.getElementById("select-mese").value, 10);
+      const tipoSvuota = document.querySelector('input[name="tipo-svuota"]:checked').value;
+      const soloTurni = (tipoSvuota === "solo_turni");
+
+      try {
+        dbSvuotaTurnarioMensile(anno, mese, soloTurni);
+        await persistiDati();
+        chiudiModaleSvuota();
+        caricaTurnario();
+        if (propostaRicalcolo) rinfrescaPropostaRicalcolo();
+      } catch (e) {
+        chiudiModaleSvuota();
+        mostraAlert("Errore", e.message || "Errore durante lo svuotamento del mese.", "error");
+      }
+    }
+
+    function caricaTurnario() {
+      const anno = parseInt(document.getElementById("input-anno").value, 10);
+      const mese = parseInt(document.getElementById("select-mese").value, 10);
+      statoTurnario = dbGetTurnarioMensile(anno, mese);
+      renderTurnario();
+    }
+
+    function calcolaCoperturaGiorno(dataStr) {
+      let countQ = 0;
+      let countV = 0;
+      statoTurnario.dipendenti.forEach(dip => {
+        const val = statoTurnario.assegnazioni[`${dip.id}_${dataStr}`];
+        if (TURNI_LAVORATIVI.has(val)) {
+          if (dip.qualifica === "Q") countQ++;
+          else countV++;
+        }
+      });
+      const mancantiQ = Math.max(0, MIN_Q - countQ);
+      const mancantiV = Math.max(0, MIN_V - countV);
+      return {
+        countQ,
+        countV,
+        mancantiQ,
+        mancantiV,
+        completo: mancantiQ === 0 && mancantiV === 0
+      };
+    }
+
+    function renderBadgeCopertura(g) {
+      if (!g.turno_sez_d) {
+        return `<span class="text-slate-400">-</span>`;
+      }
+      const cop = calcolaCoperturaGiorno(g.data);
+      const labelTipo = g.tipo_sez_d ? `(${g.tipo_sez_d})` : "";
+      if (cop.completo) {
+        return `
+          <div class="leading-tight py-0.5" title="Copertura completa: ${cop.countQ} Q e ${cop.countV} V">
+            <div class="font-extrabold text-emerald-950 text-[10.5px]">${g.turno_sez_d}${labelTipo}</div>
+            <div class="text-[9px] font-black text-emerald-700 tracking-tighter">&#10003;</div>
+          </div>`;
+      } else {
+        const parti = [];
+        if (cop.mancantiQ > 0) parti.push(`-${cop.mancantiQ}Q`);
+        if (cop.mancantiV > 0) parti.push(`-${cop.mancantiV}V`);
+        return `
+          <div class="leading-tight py-0.5" title="Attuali: ${cop.countQ} Q e ${cop.countV} V (Minimo richiesto: 2 Q e 4 V)">
+            <div class="font-extrabold text-red-950 text-[10.5px]">${g.turno_sez_d}${labelTipo}</div>
+            <div class="text-[9px] font-black text-red-700 tracking-tighter">${parti.join(" ")}</div>
+          </div>`;
+      }
+    }
+
+    function renderContenutoCella(val, isSalto) {
+      if (val) {
+        if (val === "L" && !isSalto) {
+          return `<span class="inline-block px-2 py-0.5 rounded text-[11px] ${BADGE_STYLE["L"]}" title="In Licenza">L</span>`;
+        }
+        if (val === "I" && !isSalto) {
+          return `<span class="inline-block px-2 py-0.5 rounded text-[11px] ${BADGE_STYLE["I"]}" title="Indisponibile: in servizio ma non in Sala Operativa">I</span>`;
+        }
+        if (isSalto && TURNI_LAVORATIVI.has(val)) {
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] ring-1 ring-red-600 ${BADGE_STYLE[val]}" title="Straordinario su giorno di Salto (R)">${val}*</span>`;
+        }
+        if (TURNI_LAVORATIVI.has(val)) {
+          return `<span class="inline-block px-1.5 py-0.5 rounded text-[11px] ${BADGE_STYLE[val]}">${val}</span>`;
+        }
+      }
+      if (isSalto) {
+        return `<span class="inline-block px-2 py-0.5 bg-red-600 text-white font-bold rounded text-[11px]">R</span>`;
+      }
+      return `<span class="text-slate-300 text-sm">&middot;</span>`;
+    }
+
+    function getSoglieProRata(mappaConteggi, escludiResponsabile = false) {
+      const listaFiltrata = statoTurnario.dipendenti.filter(d => {
+        if (escludiResponsabile && d.responsabile) return false;
+        const gg = statoTurnario.permanenza_giorni[String(d.id)] || 0;
+        return gg > 0;
+      });
+      const rates = listaFiltrata.map(d => {
+        const idStr = String(d.id);
+        const val = mappaConteggi[idStr] || 0;
+        const gg = statoTurnario.permanenza_giorni[idStr] || 1;
+        return val / gg;
+      });
+      if (rates.length === 0) return { min: 0, max: 0 };
+      return { min: Math.min(...rates), max: Math.max(...rates) };
+    }
+
+    function applicaStileBadgeSemaforoProRata(el, rateVal, min, max, testo, tooltip, isEscluso = false) {
+      if (!el) return;
+      el.textContent = testo;
+      if (tooltip) el.title = tooltip;
+      if (isEscluso) {
+        el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-bold bg-slate-200 text-slate-700 border border-slate-400";
+        return;
+      }
+      const EPS = 1e-6;
+      if (Math.abs(max - min) < EPS) {
+        el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-600 border border-slate-300";
+      } else if (Math.abs(rateVal - min) < EPS) {
+        el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-extrabold bg-red-100 text-red-800 border border-red-400";
+      } else if (rateVal >= max - EPS) {
+        el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-400";
+      } else {
+        el.className = "text-[9.5px] px-1.5 py-0.5 rounded font-semibold bg-slate-100 text-slate-600 border border-slate-200";
+      }
+    }
+
+    function aggiornaBadgeOperatori() {
+      const soglieTN = getSoglieProRata(statoTurnario.tn_annuali, false);
+      const soglieTOT = getSoglieProRata(statoTurnario.tot_annuali, true);
+
+      statoTurnario.dipendenti.forEach(dip => {
+        const idStr = String(dip.id);
+        const totTN = statoTurnario.tn_annuali[idStr] || 0;
+        const totTurni = statoTurnario.tot_annuali[idStr] || 0;
+        const ggPerm = statoTurnario.permanenza_giorni[idStr] || 0;
+
+        const rateTN = ggPerm > 0 ? totTN / ggPerm : 0;
+        const rateTOT = ggPerm > 0 ? totTurni / ggPerm : 0;
+        const mediaMeseTOT = ggPerm > 0 ? ((totTurni / ggPerm) * 30.4).toFixed(1) : "0.0";
+
+        applicaStileBadgeSemaforoProRata(
+          document.getElementById(`tn-badge-${dip.id}`),
+          rateTN,
+          soglieTN.min,
+          soglieTN.max,
+          `${totTN} TN`,
+          `Turni Notturni (TN): ${totTN} (ingresso: ${dip.data_ingresso})`,
+          ggPerm === 0
+        );
+
+        const totTooltip = dip.responsabile
+          ? `Responsabile Sala: ${totTurni} turni (escluso dal confronto min/max)`
+          : `Totale Turni: ${totTurni} • Media: ${mediaMeseTOT} turni/mese (ingresso: ${dip.data_ingresso})`;
+
+        applicaStileBadgeSemaforoProRata(
+          document.getElementById(`tot-badge-${dip.id}`),
+          rateTOT,
+          soglieTOT.min,
+          soglieTOT.max,
+          `${totTurni} TOT`,
+          totTooltip,
+          Boolean(dip.responsabile) || ggPerm === 0
+        );
+      });
+    }
+
+    function renderTurnario() {
+      const { giorni, dipendenti, assegnazioni, congelato } = statoTurnario;
+      // Anno congelato: sola lettura
+      const badgeCong = document.getElementById("badge-anno-congelato");
+      badgeCong.classList.toggle("hidden", !congelato);
+      badgeCong.classList.toggle("inline-flex", Boolean(congelato));
+      for (const id of ["btn-autocompila", "btn-svuota"]) {
+        const btn = document.getElementById(id);
+        btn.disabled = Boolean(congelato);
+        btn.classList.toggle("opacity-40", Boolean(congelato));
+        btn.title = congelato ? "Anno congelato: sola lettura" : (id === "btn-autocompila" ? "Autocompila mese o intero anno" : "");
+      }
+      const thead = document.getElementById("turnario-head");
+      const tbody = document.getElementById("turnario-body");
+
+      let row1 = `<tr><th class="sticky-col bg-slate-800 text-white px-2.5 py-1.5 text-left border border-slate-600 w-[255px]">Operatore</th>`;
+      let row2 = `<tr><th class="sticky-col bg-slate-700 text-slate-200 px-2.5 py-1 text-left border border-slate-600 text-[10.5px]">Copertura: 2 Q + 4 V</th>`;
+
+      giorni.forEach((g, idx) => {
+        const isSezD = Boolean(g.turno_sez_d);
+        const cop = isSezD ? calcolaCoperturaGiorno(g.data) : null;
+
+        let bgH1 = "bg-slate-800 text-slate-200";
+        let bgH2 = "bg-slate-100 text-slate-400";
+
+        if (isSezD) {
+          bgH1 = cop.completo ? "bg-emerald-700 text-white" : "bg-red-700 text-white";
+          bgH2 = cop.completo ? "bg-emerald-200 border-emerald-400" : "bg-red-200 border-red-400";
+        }
+
+        const gg = String(g.giorno).padStart(2, "0");
+
+        row1 += `<th id="h1-${g.data}" data-col="${idx}" class="${bgH1} px-0.5 py-1.5 text-center border border-slate-400 text-xs transition-shadow">${gg}</th>`;
+        row2 += `<th id="h2-${g.data}" data-col="${idx}" class="${bgH2} px-0.5 py-1 text-center border border-slate-300 transition-shadow">${renderBadgeCopertura(g)}</th>`;
+      });
+      row1 += "</tr>";
+      row2 += "</tr>";
+      thead.innerHTML = row1 + row2;
+
+      let rowsHtml = "";
+      dipendenti.forEach(dip => {
+        let qBadge;
+        if (dip.qualifica === "Q" && dip.responsabile) {
+          qBadge = `<span class="text-[10px] bg-red-700 text-amber-300 px-1.5 py-0.5 rounded font-black shrink-0 ring-1 ring-amber-400" title="Responsabile Sala Operativa (Qualificato)">Q★</span>`;
+        } else if (dip.qualifica === "Q") {
+          qBadge = `<span class="text-[10px] bg-red-700 text-white px-1.5 py-0.5 rounded font-bold shrink-0" title="Qualificato (Casco Rosso)">Q</span>`;
+        } else {
+          qBadge = `<span class="text-[10px] bg-neutral-900 text-white px-1.5 py-0.5 rounded font-bold shrink-0" title="Vigile (Casco Nero)">V</span>`;
+        }
+
+        const nomeSafe = escapeHtml(dip.nome);
+        rowsHtml += `<tr class="h-8">`;
+        rowsHtml += `
+          <td class="sticky-col bg-white px-2.5 py-1.5 font-semibold text-slate-800 border border-slate-300 transition-colors">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${qBadge}
+                <span class="truncate text-xs${dip.attivo ? "" : " text-slate-400 italic"}" title="${nomeSafe} (Ingresso: ${dip.data_ingresso})${dip.eliminato ? " - eliminato, presente nello storico" : (dip.attivo ? "" : " - disattivato")}">${nomeSafe}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span id="tn-badge-${dip.id}">0 TN</span>
+                <span id="tot-badge-${dip.id}">0 TOT</span>
+              </div>
+            </div>
+          </td>`;
+
+        giorni.forEach((g, idx) => {
+          const isSezD = Boolean(g.turno_sez_d);
+          const isNotte = g.tipo_sez_d === "N";
+          const isSalto = g.turno_sez_d === dip.salto;
+          const primaDellIngresso = dip.data_ingresso && g.data < dip.data_ingresso;
+          const key = `${dip.id}_${g.data}`;
+          const val = assegnazioni[key] || "";
+
+          let cellBg = isSalto
+            ? "bg-amber-100"
+            : (isSezD ? "bg-amber-50/70" : "bg-white");
+
+          if (primaDellIngresso && !val) {
+            cellBg = "bg-slate-100/80 opacity-60";
+          }
+
+          let titleText;
+          if (congelato) {
+            titleText = "Anno congelato: storico in sola lettura";
+          } else if (primaDellIngresso) {
+            titleText = `Non ancora in servizio in Sala Operativa (ingresso: ${dip.data_ingresso})`;
+          } else if (isSalto) {
+            titleText = isNotte
+              ? `Salto (${dip.salto}) - Clicca per straordinario notturno (T, TN, UCL)`
+              : `Salto (${dip.salto}) - Clicca per straordinario diurno (T, UCL)`;
+          } else {
+            titleText = isNotte
+              ? `Turno Notturno (N) - Clicca per assegnare T, TN, UCL, Licenza (L) o Indisponibile (I)`
+              : `Turno Diurno - Clicca per assegnare T, UCL, Licenza (L) o Indisponibile (I)`;
+          }
+
+          rowsHtml += `
+            <td ${congelato ? "" : `onclick="ciclaCella(${dip.id}, '${g.data}', ${isSalto}, ${isNotte}, this)"`}
+              onmouseenter="evidenziaCella(this)"
+              data-col="${idx}"
+              data-val="${val}"
+              title="${titleText}"
+              class="${cellBg} border border-slate-300 text-center py-1.5 ${congelato ? "" : "cursor-pointer"}">
+              ${renderContenutoCella(val, isSalto)}
+            </td>`;
+        });
+        rowsHtml += `</tr>`;
+      });
+
+      tbody.innerHTML = rowsHtml;
+      tbody.onmouseleave = pulisciEvidenziazione;
+      aggiornaBadgeOperatori();
+    }
+
+    function aggiornaIntestazioneGiorno(dataStr) {
+      const g = statoTurnario.giorni.find(item => item.data === dataStr);
+      if (!g || !g.turno_sez_d) return;
+
+      const cop = calcolaCoperturaGiorno(dataStr);
+      const h1 = document.getElementById(`h1-${dataStr}`);
+      const h2 = document.getElementById(`h2-${dataStr}`);
+
+      if (h1) {
+        const keepHl = h1.classList.contains("hl-col-head") ? " hl-col-head" : "";
+        h1.className = `${cop.completo ? "bg-emerald-700 text-white" : "bg-red-700 text-white"} px-0.5 py-1.5 text-center border border-slate-400 text-xs transition-shadow${keepHl}`;
+      }
+      if (h2) {
+        const keepHl = h2.classList.contains("hl-col-head") ? " hl-col-head" : "";
+        h2.className = `${cop.completo ? "bg-emerald-200 border-emerald-400" : "bg-red-200 border-red-400"} px-0.5 py-1 text-center border border-slate-300 transition-shadow${keepHl}`;
+        h2.innerHTML = renderBadgeCopertura(g);
+      }
+    }
+
+    async function ciclaCella(dipId, dataStr, isSalto, isNotte, tdEl) {
+      const attuale = tdEl.dataset.val || "";
+      let ciclo;
+      if (isNotte) {
+        ciclo = isSalto ? CICLO_NOTTE_SALTO : CICLO_NOTTE_NORMALE;
+      } else {
+        ciclo = isSalto ? CICLO_DIURNO_SALTO : CICLO_DIURNO_NORMALE;
+      }
+
+      const idxAttuale = ciclo.indexOf(attuale);
+      const nextIdx = idxAttuale === -1 ? 1 : (idxAttuale + 1) % ciclo.length;
+      const nuovaMansione = ciclo[nextIdx];
+
+      try {
+        dbSalvaAssegnazione(dipId, dataStr, nuovaMansione);
+      } catch (err) {
+        mostraAlert("Operazione non consentita", err.message || "Impossibile salvare la modifica.", "error");
+        caricaTurnario();
+        return;
+      }
+
+      const idStr = String(dipId);
+      const vecchioTN = statoTurnario.tn_annuali[idStr] || 0;
+      if (attuale === "TN" && nuovaMansione !== "TN") {
+        statoTurnario.tn_annuali[idStr] = Math.max(0, vecchioTN - 1);
+      } else if (attuale !== "TN" && nuovaMansione === "TN") {
+        statoTurnario.tn_annuali[idStr] = vecchioTN + 1;
+      }
+
+      const eraTurnoLavorativo = TURNI_LAVORATIVI.has(attuale);
+      const eTurnoLavorativo = TURNI_LAVORATIVI.has(nuovaMansione);
+      const vecchioTOT = statoTurnario.tot_annuali[idStr] || 0;
+
+      if (!eraTurnoLavorativo && eTurnoLavorativo) {
+        statoTurnario.tot_annuali[idStr] = vecchioTOT + 1;
+      } else if (eraTurnoLavorativo && !eTurnoLavorativo) {
+        statoTurnario.tot_annuali[idStr] = Math.max(0, vecchioTOT - 1);
+      }
+
+      tdEl.dataset.val = nuovaMansione;
+      tdEl.innerHTML = renderContenutoCella(nuovaMansione, isSalto);
+
+      const key = `${dipId}_${dataStr}`;
+      if (nuovaMansione) statoTurnario.assegnazioni[key] = nuovaMansione;
+      else delete statoTurnario.assegnazioni[key];
+
+      aggiornaIntestazioneGiorno(dataStr);
+      aggiornaBadgeOperatori();
+
+      if (!nuovaMansione && TURNI_LAVORATIVI.has(attuale)) esclusioniManuali.add(key);
+      else esclusioniManuali.delete(key);
+
+      await persistiDati();
+      segnalaModificaProgrammazione(dataStr);
+    }
+
+    function renderBadgeConteggioProRata(valore, rateVal, min, max, attivo, giorniPerm, isTotal = false, isEscluso = false) {
+      const baseFont = isTotal ? "font-black" : "font-bold";
+      const mediaMese = giorniPerm > 0 ? ((valore / giorniPerm) * 30.4).toFixed(1) : "0.0";
+      const titleInfo = giorniPerm > 0 ? `Ritmo: ${mediaMese} turni/mese (${giorniPerm} gg in servizio)` : "Non in servizio nel periodo";
+
+      if (isEscluso || giorniPerm === 0) {
+        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-slate-200 text-slate-700 border border-slate-400" title="${titleInfo}">${valore}</span>`;
+      }
+      const EPS = 1e-6;
+      if (!attivo || Math.abs(max - min) < EPS) {
+        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-slate-100 text-slate-700 border border-slate-300" title="${titleInfo}">${valore}</span>`;
+      }
+      if (Math.abs(rateVal - min) < EPS) {
+        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-red-100 text-red-800 border border-red-400" title="Ritmo più basso • ${titleInfo}">${valore}</span>`;
+      }
+      if (rateVal >= max - EPS) {
+        return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-emerald-100 text-emerald-800 border border-emerald-400" title="Ritmo più alto • ${titleInfo}">${valore}</span>`;
+      }
+      return `<span class="inline-block min-w-[28px] px-2 py-0.5 rounded text-xs ${baseFont} bg-slate-100 text-slate-700 border border-slate-200" title="${titleInfo}">${valore}</span>`;
+    }
+
+    function caricaDipendenti() {
+      const anno = parseInt(document.getElementById("stats-anno").value, 10);
+      const meseVal = document.getElementById("stats-mese").value;
+      const mese = meseVal ? parseInt(meseVal, 10) : null;
+      const lista = dbListaDipendenti(anno, mese);
+
+      const attiviInServizio = lista.filter(d => d.attivo && d.giorni_permanenza > 0);
+      const attiviNonResp = attiviInServizio.filter(d => !d.responsabile);
+
+      const totRates = attiviNonResp.map(d => d.conteggio_turni / d.giorni_permanenza);
+      const tnRates = attiviInServizio.map(d => d.conteggio_tn / d.giorni_permanenza);
+
+      const minTot = totRates.length ? Math.min(...totRates) : 0;
+      const maxTot = totRates.length ? Math.max(...totRates) : 0;
+      const minTN = tnRates.length ? Math.min(...tnRates) : 0;
+      const maxTN = tnRates.length ? Math.max(...tnRates) : 0;
+
+      const tbody = document.getElementById("dipendenti-body");
+      tbody.innerHTML = lista.map(d => {
+        const gg = d.giorni_permanenza || 0;
+        const rateTot = gg > 0 ? d.conteggio_turni / gg : 0;
+        const rateTN = gg > 0 ? d.conteggio_tn / gg : 0;
+
+        if (d.eliminato) {
+          return `
+        <tr class="bg-slate-100 opacity-60">
+          <td class="px-4 py-2.5 font-semibold text-slate-600">
+            <div class="flex items-center gap-2">
+              <span>${escapeHtml(d.nome)}</span>
+              <span class="text-[10px] bg-slate-200 text-slate-700 border border-slate-400 px-1.5 py-0.5 rounded font-bold">ELIMINATO &bull; STORICO</span>
+            </div>
+          </td>
+          <td class="px-4 py-2.5 text-center text-xs font-bold">${d.qualifica}</td>
+          <td class="px-4 py-2.5 text-center text-slate-300 text-xs">-</td>
+          <td class="px-4 py-2.5 text-center text-xs font-bold">${d.salto}</td>
+          <td class="px-4 py-2.5 text-center text-xs">${d.data_ingresso}</td>
+          <td class="px-4 py-2.5 text-center font-bold">${d.conteggio_turni}</td>
+          <td class="px-4 py-2.5 text-center text-emerald-700 font-semibold">${d.conteggio_t}</td>
+          <td class="px-4 py-2.5 text-center font-semibold">${d.conteggio_tn}</td>
+          <td class="px-4 py-2.5 text-center text-purple-700 font-semibold">${d.conteggio_ucl}</td>
+          <td class="px-4 py-2.5 text-right text-xs text-slate-500">Solo storico</td>
+        </tr>`;
+        }
+
+        return `
+        <tr class="${d.attivo ? 'bg-white' : 'bg-slate-100 opacity-60'}">
+          <td class="px-4 py-2.5 font-semibold text-slate-800">
+            <div class="flex items-center gap-2 whitespace-nowrap">
+              <span>${escapeHtml(d.nome)}</span>
+              ${d.responsabile ? `<span class="text-[10px] bg-amber-100 text-amber-900 border border-amber-400 px-1.5 py-0.5 rounded font-bold">RESP. SALA</span>` : ""}
+            </div>
+          </td>
+          <td class="px-4 py-2.5 text-center">
+            <select onchange="cambiaQualifica(${d.id}, this.value)"
+              class="border border-slate-300 rounded px-2 py-1 text-xs font-bold ${d.qualifica === 'Q' ? 'bg-red-700 text-white' : 'bg-neutral-900 text-white'}">
+              <option value="Q" class="bg-white text-slate-900" ${d.qualifica === "Q" ? "selected" : ""}>Q (Qualificato)</option>
+              <option value="V" class="bg-white text-slate-900" ${d.qualifica === "V" ? "selected" : ""}>V (Vigile)</option>
+            </select>
+          </td>
+          <td class="px-4 py-2.5 text-center">
+            ${d.qualifica === "Q" ? `
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" ${d.responsabile ? "checked" : ""} onchange="cambiaResponsabile(${d.id}, this.checked)"
+                  class="rounded text-red-700 focus:ring-red-600" />
+                <span>Responsabile</span>
+              </label>
+            ` : `<span class="text-slate-300 text-xs">-</span>`}
+          </td>
+          <td class="px-4 py-2.5 text-center">
+            <select onchange="cambiaSalto(${d.id}, this.value)"
+              class="border border-slate-300 rounded px-2 py-1 text-xs font-bold bg-slate-50">
+              ${["D1","D2","D3","D4","D5","D6","D7","D8"].map(s =>
+                `<option value="${s}" ${d.salto === s ? "selected" : ""}>${s}</option>`
+              ).join("")}
+            </select>
+          </td>
+          <td class="px-4 py-2.5 text-center">
+            <input type="date" value="${d.data_ingresso || '2026-01-01'}" onchange="cambiaDataIngresso(${d.id}, this.value)"
+              class="border border-slate-300 rounded px-2 py-1 text-xs font-semibold bg-slate-50" />
+          </td>
+          <td class="px-4 py-2.5 text-center">
+            ${renderBadgeConteggioProRata(d.conteggio_turni, rateTot, minTot, maxTot, d.attivo, gg, true, Boolean(d.responsabile))}
+          </td>
+          <td class="px-4 py-2.5 text-center text-emerald-700 font-semibold">${d.conteggio_t}</td>
+          <td class="px-4 py-2.5 text-center">
+            ${renderBadgeConteggioProRata(d.conteggio_tn, rateTN, minTN, maxTN, d.attivo, gg, false, false)}
+          </td>
+          <td class="px-4 py-2.5 text-center text-purple-700 font-semibold">${d.conteggio_ucl}</td>
+          <td class="px-4 py-2.5 text-right">
+            <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <button onclick="toggleAttivo(${d.id}, ${!d.attivo})"
+              class="text-xs px-2.5 py-1 rounded font-semibold ${d.attivo ? 'bg-slate-200 hover:bg-red-100 text-slate-700 hover:text-red-700' : 'bg-emerald-100 text-emerald-800'}">
+              ${d.attivo ? "Attivo" : "Riattiva"}
+            </button>
+            <button onclick="apriModaleElimina(${d.id})" title="Elimina definitivamente l'operatore e tutti i suoi turni"
+              class="text-xs px-2.5 py-1 rounded font-semibold bg-red-100 hover:bg-red-200 text-red-800 border border-red-300">
+              Elimina
+            </button>
+            </div>
+          </td>
+        </tr>
+      `}).join("");
+    }
+
+    async function aggiungiDipendente(e) {
+      e.preventDefault();
+      const nome = document.getElementById("new-nome").value;
+      const qualifica = document.getElementById("new-qualifica").value;
+      const responsabile = qualifica === "Q" ? document.getElementById("new-responsabile").checked : false;
+      const salto = document.getElementById("new-salto").value;
+      const data_ingresso = document.getElementById("new-ingresso").value;
+      try {
+        dbCreaDipendente({ nome, qualifica, responsabile, salto, data_ingresso });
+        document.getElementById("new-nome").value = "";
+        document.getElementById("new-responsabile").checked = false;
+        await persistiDati();
+        caricaDipendenti();
+        segnalaModificaProgrammazione();
+      } catch (err) {
+        mostraAlert("Errore inserimento", err.message || "Impossibile aggiungere l'operatore.", "error");
+      }
+    }
+
+    async function cambiaQualifica(id, nuovaQualifica) {
+      try {
+        dbAggiornaDipendente(id, { qualifica: nuovaQualifica });
+        await persistiDati();
+        caricaDipendenti();
+        segnalaModificaProgrammazione();
+      } catch (err) {
+        mostraAlert("Errore", err.message, "error");
+      }
+    }
+
+    async function cambiaResponsabile(id, isResponsabile) {
+      try {
+        dbAggiornaDipendente(id, { responsabile: isResponsabile });
+        await persistiDati();
+        caricaDipendenti();
+        segnalaModificaProgrammazione();
+      } catch (err) {
+        mostraAlert("Errore", err.message, "error");
+      }
+    }
+
+    async function cambiaSalto(id, nuovoSalto) {
+      try {
+        dbAggiornaDipendente(id, { salto: nuovoSalto });
+        await persistiDati();
+        caricaDipendenti();
+        segnalaModificaProgrammazione();
+      } catch (err) {
+        mostraAlert("Errore", err.message, "error");
+      }
+    }
+
+    async function cambiaDataIngresso(id, nuovaData) {
+      if (!nuovaData) return;
+      try {
+        dbAggiornaDipendente(id, { data_ingresso: nuovaData });
+        await persistiDati();
+        caricaDipendenti();
+        segnalaModificaProgrammazione();
+      } catch (err) {
+        mostraAlert("Errore", err.message, "error");
+      }
+    }
+
+    let idDaEliminare = null;
+    function apriModaleElimina(id) {
+      const dip = db.dipendenti.find(d => d.id === id);
+      if (!dip) return;
+      const anni = anniConTurniModificabili(id);
+      if (anni.length > 0) {
+        mostraAlert("Eliminazione non consentita",
+          `${dip.nome} ha turni assegnati nel ${anni.join(", ")}. Finché ha turni in un anno non congelato non può essere eliminato: ` +
+          `puoi disattivarlo (pulsante "Attivo") oppure togliere prima i suoi turni.`, "error");
+        return;
+      }
+      idDaEliminare = id;
+      const voci = Object.keys(db.assegnazioni).filter(k => k.startsWith(`${id}_`));
+      const daCancellare = voci.filter(k => !dataCongelata(k.slice(k.indexOf("_") + 1))).length;
+      const nelloStorico = voci.length - daCancellare;
+      let msg = `Stai per eliminare <strong class="text-slate-900">${escapeHtml(dip.nome)}</strong>.`;
+      const voce = (n) => n === 1 ? "voce" : "voci";
+      if (daCancellare > 0) msg += ` Le sue voci negli anni non congelati (<strong>${daCancellare}</strong> tra licenze e indisponibilità) verranno cancellate.`;
+      if (nelloStorico > 0) msg += ` Le <strong>${nelloStorico}</strong> ${voce(nelloStorico)} negli anni congelati restano nello storico: sparirà dall'elenco ma resterà visibile nei mesi archiviati.`;
+      msg += ` L'operazione non si può annullare.`;
+      document.getElementById("modal-elimina-msg").innerHTML = msg;
+      const inp = document.getElementById("input-conferma-elimina");
+      inp.value = "";
+      document.getElementById("btn-conferma-elimina").disabled = true;
+      const modal = document.getElementById("modal-elimina");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function chiudiModaleElimina() {
+      const modal = document.getElementById("modal-elimina");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      idDaEliminare = null;
+    }
+
+    async function eseguiEliminaDipendente() {
+      if (document.getElementById("input-conferma-elimina").value.trim().toLowerCase() !== "elimina") return;
+      if (idDaEliminare === null) return;
+      const nome = (db.dipendenti.find(d => d.id === idDaEliminare) || {}).nome || "";
+      try {
+        const esito = dbEliminaDipendente(idDaEliminare);
+        chiudiModaleElimina();
+        await persistiDati();
+        aggiornaVistaCorrente();
+        mostraAlert("Operatore eliminato", esito.nelloStorico
+          ? `${nome} è stato tolto dall'elenco; resta visibile nello storico degli anni congelati.`
+          : `${nome} è stato eliminato.`, "success");
+      } catch (err) {
+        chiudiModaleElimina();
+        mostraAlert("Eliminazione non consentita", err.message || "Impossibile eliminare l'operatore.", "error");
+      }
+    }
+
+    async function toggleAttivo(id, attivo) {
+      try {
+        dbAggiornaDipendente(id, { attivo });
+        await persistiDati();
+        caricaDipendenti();
+        segnalaModificaProgrammazione();
+      } catch (err) {
+        mostraAlert("Errore", err.message, "error");
+      }
+    }
+
+    // =========================================================================
+    // 4. AVVIO APPLICAZIONE
+    // =========================================================================
+    async function avviaApp() {
+      initDefaults();
+
+      // Rileva se siamo in esecuzione tramite Avvia-Turnario.bat (server locale 127.0.0.1)
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        try {
+          const healthRes = await fetch("/api/health", { cache: "no-store" });
+          if (healthRes.ok) {
+            const info = await healthRes.json();
+            if (info && info.mode === "local-server") {
+              storageMode = "server";
+              activeFileName = info.file || "turnario_dati.json";
+              const dataRes = await fetch("/api/data", { cache: "no-store" });
+              if (dataRes.ok) {
+                const raw = await dataRes.json();
+                db = normalizzaDatabase(raw);
+                aggiornaCacheBrowser();
+              }
+              aggiornaStatoFileUI();
+              caricaTurnario();
+              return;
+            }
+          }
+        } catch (e) {
+          // Ricade in modalità standalone
+        }
+      }
+
+      // Modalità standalone (file://)
+      storageMode = "standalone";
+      try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          db = normalizzaDatabase(JSON.parse(cached));
+        }
+      } catch (e) {
+        db = creaDatabaseVuoto();
+      }
+
+      aggiornaStatoFileUI();
+      caricaTurnario();
+    }
+
+    avviaApp();
+  </script>
+</body>
+</html>
